@@ -1,0 +1,542 @@
+/* ScamGraph offline frontend (locally vendored Cytoscape.js only) */
+const CAMP_COLORS = {
+  "CAMP-01": "#2563eb",
+  "CAMP-02": "#dc2626",
+  "CAMP-03": "#0d9488",
+  "CAMP-04": "#9333ea",
+  "CAMP-05": "#ea580c",
+};
+
+let cy = null;
+let currentTarget = null;
+let lastPivot = null;
+let campaignsCache = [];
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function bandBadge(band) {
+  const b = (band || "").toLowerCase();
+  if (b === "strong") return `<span class="badge badge-strong">Strong</span>`;
+  if (b === "probable") return `<span class="badge badge-probable">Probable</span>`;
+  if (b.includes("weak")) return `<span class="badge badge-weak">Weak lead</span>`;
+  return `<span class="badge badge-unlinked">${esc(band || "Unlinked")}</span>`;
+}
+
+function nodeColor(campId, isWeak) {
+  if (isWeak) return "#94a3b8";
+  if (campId && CAMP_COLORS[campId]) return CAMP_COLORS[campId];
+  return "#64748b";
+}
+
+function initGraph() {
+  cy = cytoscape({
+    container: document.getElementById("cy"),
+    elements: [],
+    style: [
+      {
+        selector: "node",
+        style: {
+          "background-color": "data(color)",
+          label: "data(shortLabel)",
+          "font-size": 9,
+          color: "#102a43",
+          "text-valign": "bottom",
+          "text-margin-y": 3,
+          width: "data(size)",
+          height: "data(size)",
+          "border-width": "data(borderW)",
+          "border-color": "#0f172a",
+        },
+      },
+      {
+        selector: "edge",
+        style: {
+          width: "data(width)",
+          "line-color": "data(color)",
+          "line-style": "data(lineStyle)",
+          "curve-style": "bezier",
+          opacity: 0.82,
+        },
+      },
+      {
+        selector: "node:selected",
+        style: { "border-width": 4, "border-color": "#f59e0b" },
+      },
+      {
+        selector: "edge:selected",
+        style: { "line-color": "#f59e0b", opacity: 1 },
+      },
+    ],
+  });
+
+  cy.on("tap", "node", (evt) => {
+    const d = evt.target.data();
+    renderNodeEvidence(d);
+  });
+
+  cy.on("tap", "edge", (evt) => {
+    const d = evt.target.data();
+    renderEdgeEvidence(d);
+  });
+}
+
+function shortLabel(val) {
+  if (!val) return "";
+  return val.length > 22 ? val.slice(0, 19) + "..." : val;
+}
+
+function renderPivotGraph(data) {
+  if (!cy) initGraph();
+  const showWeak = document.getElementById("toggle-weak").checked;
+  const elements = [];
+  const addedNodes = new Set();
+
+  if (!data.found) {
+    cy.elements().remove();
+    document.getElementById("graph-title").textContent = "No matching indicator";
+    return;
+  }
+
+  const seed = data.seed;
+  addedNodes.add(seed);
+  elements.push({
+    data: {
+      id: seed,
+      shortLabel: shortLabel(seed),
+      type: data.seed_type,
+      campaign: data.seed_campaign,
+      confidence: 1.0,
+      band: "Seed",
+      color: nodeColor(data.seed_campaign, false),
+      size: 30,
+      borderW: 3,
+      raw: { indicator: seed, type: data.seed_type, confidence: 1.0, band: "Seed", reason: "Query anchor", evidence_ids: [] },
+    },
+  });
+
+  // Cap rendered graph nodes at 65 for readability; full list stays in grouped left panel
+  const displayLinks = data.links.slice(0, 55);
+  for (const lk of displayLinks) {
+    if (!addedNodes.has(lk.indicator)) {
+      addedNodes.add(lk.indicator);
+      elements.push({
+        data: {
+          id: lk.indicator,
+          shortLabel: shortLabel(lk.indicator),
+          type: lk.type,
+          campaign: lk.campaign,
+          confidence: lk.confidence,
+          band: lk.band,
+          color: nodeColor(lk.campaign, false),
+          size: lk.type === "upi" || lk.type === "phone" || lk.type === "channel" ? 22 : 17,
+          borderW: 1,
+          raw: lk,
+        },
+      });
+    }
+  }
+
+  for (const e of data.edges || []) {
+    if (addedNodes.has(e.source) && addedNodes.has(e.target)) {
+      const conf = e.confidence || 0.55;
+      elements.push({
+        data: {
+          id: `e:${e.source}->${e.target}`,
+          source: e.source,
+          target: e.target,
+          width: Math.max(1.5, conf * 5),
+          color: conf >= 0.8 ? "#1e40af" : "#64748b",
+          lineStyle: "solid",
+          edgeInfo: e,
+        },
+      });
+    }
+  }
+
+  if (showWeak) {
+    for (const wl of (data.weak_leads || []).slice(0, 15)) {
+      if (!addedNodes.has(wl.indicator)) {
+        addedNodes.add(wl.indicator);
+        elements.push({
+          data: {
+            id: wl.indicator,
+            shortLabel: shortLabel(wl.indicator),
+            type: wl.type,
+            campaign: "Weak lead",
+            confidence: wl.confidence,
+            band: wl.band,
+            color: "#94a3b8",
+            size: 15,
+            borderW: 1,
+            raw: wl,
+          },
+        });
+      }
+      const prev = wl.hop_path && wl.hop_path.length >= 2 ? wl.hop_path[wl.hop_path.length - 2] : seed;
+      if (addedNodes.has(prev)) {
+        elements.push({
+          data: {
+            id: `w:${prev}->${wl.indicator}`,
+            source: prev,
+            target: wl.indicator,
+            width: 1.5,
+            color: "#d97706",
+            lineStyle: "dashed",
+            edgeInfo: {
+              source: prev,
+              target: wl.indicator,
+              confidence: wl.confidence,
+              band: wl.band,
+              reason: wl.reason,
+              evidence_ids: wl.evidence_ids,
+              breakdown: wl.arithmetic_breakdown,
+            },
+          },
+        });
+      }
+    }
+  }
+
+  cy.elements().remove();
+  cy.add(elements);
+  cy.layout({ name: "cose", animate: false, padding: 24 }).run();
+  document.getElementById("graph-title").textContent =
+    `Graph: ${seed} (${displayLinks.length} of ${data.links.length} linked shown)`;
+}
+
+function renderNodeEvidence(d) {
+  const raw = d.raw || {};
+  const ev = (raw.evidence_ids || []).map((id) => `<code>${esc(id)}</code>`).join(", ") || "Anchor / seed";
+  const hopTxt = raw.hop_path ? raw.hop_path.join(" -> ") : raw.indicator;
+  document.getElementById("evidence-panel").innerHTML = `
+    <div class="card">
+      <h4>${esc(raw.indicator || d.id)}</h4>
+      <p>Type: <b>${esc(d.type)}</b> | Campaign: <b>${esc(d.campaign || "Unattributed")}</b></p>
+      <p>Heuristic Score: <b>${Number(d.confidence || 0).toFixed(4)}</b> ${bandBadge(d.band)}</p>
+      <p class="muted">Heuristic score only, not a probability.</p>
+      <p><b>Path:</b> <span class="mono">${esc(hopTxt)}</span></p>
+      <p><b>Reason:</b> ${esc(raw.reason || "")}</p>
+      <p><b>Evidence IDs:</b> ${ev}</p>
+      <button class="btn btn-primary" onclick="runPivotQuery('${esc(d.id)}')">Pivot from this indicator</button>
+    </div>
+  `;
+}
+
+function renderEdgeEvidence(d) {
+  const e = d.edgeInfo || {};
+  const ev = (e.evidence_ids || []).map((id) => `<code>${esc(id)}</code>`).join(", ") || "None";
+  const fams = e.breakdown && e.breakdown.family_scores
+    ? Object.entries(e.breakdown.family_scores).map(([k, v]) => `${k}=${v}`).join(", ")
+    : "—";
+  document.getElementById("evidence-panel").innerHTML = `
+    <div class="card">
+      <h4>Edge Evidence</h4>
+      <p class="mono"><b>${esc(e.source)}</b> &lt;-&gt; <b>${esc(e.target)}</b></p>
+      <p>Confidence: <b>${Number(e.confidence || 0).toFixed(4)}</b> ${bandBadge(e.band)}</p>
+      <p><b>Family Scores:</b> ${esc(fams)}</p>
+      <p><b>Reason:</b> ${esc(e.reason || "")}</p>
+      <p><b>Evidence IDs:</b> ${ev}</p>
+    </div>
+  `;
+}
+
+function renderNarrationAndSnippets(data) {
+  const steps = (data.narration && data.narration.steps) || [];
+  let html = `<div class="card"><h4>Investigator Agent Narration</h4>
+    <p class="muted">${esc(data.narration?.mode || "")}</p>`;
+  for (const s of steps) {
+    html += `<p><b>${s.step}. ${esc(s.action)}:</b> ${esc(s.detail)}</p>`;
+  }
+  html += `</div>`;
+
+  if (data.snippets && data.snippets.length) {
+    html += `<div class="card"><h4>Inert Page Snippets (Data Only)</h4>
+      <p class="muted">Guardrail 6 &amp; 7: displayed as inert text, never executed or scored.</p>`;
+    for (const sn of data.snippets) {
+      html += `<p class="mono"><b>${esc(sn.indicator)}</b> (${esc(sn.id)}): ${esc(sn.text)}</p>`;
+    }
+    html += `</div>`;
+  }
+  document.getElementById("evidence-panel").innerHTML = html;
+}
+
+async function runPivotQuery(raw) {
+  document.getElementById("seed-input").value = raw;
+  switchTab("pivot");
+  const resp = await fetch(`/api/pivot?q=${encodeURIComponent(raw)}`);
+  const data = await resp.json();
+  lastPivot = data;
+  renderPivotGraph(data);
+
+  const el = document.getElementById("pivot-content");
+  if (!data.found) {
+    currentTarget = null;
+    updateDownloadButtons();
+    el.innerHTML = `<div class="error-box"><b>Not found:</b> '${esc(raw)}' is not in the synthetic world.<br/>
+      Try a <code>.example</code> domain, <code>@fakepay</code>/<code>@testupi</code> UPI ID, or <code>+91-00000-NNNNN</code> phone.</div>`;
+    renderNarrationAndSnippets(data);
+    return;
+  }
+
+  currentTarget = data.seed_campaign && data.seed_campaign.startsWith("CAMP-") ? data.seed_campaign : data.seed;
+  updateDownloadButtons();
+
+  // Group links by indicator type so large results never dump flatly
+  const grouped = {};
+  for (const lk of data.links) {
+    (grouped[lk.type] = grouped[lk.type] || []).push(lk);
+  }
+
+  let html = `<div class="card">
+    <h4>Seed: <span class="mono">${esc(data.seed)}</span></h4>
+    <p>Type: <b>${esc(data.seed_type)}</b> | Cluster: <b>${esc(data.seed_campaign)}</b> | Time: <b>${data.elapsed_ms} ms</b></p>
+    <p class="muted">${esc(data.score_disclaimer)}</p>
+    <p><b>${data.links.length}</b> Strong/Probable links &nbsp;|&nbsp; <b>${data.weak_leads.length}</b> Weak leads (not expanded)</p>
+  </div>`;
+
+  if (!data.links.length) {
+    html += `<div class="empty-state">No links &gt;= 0.55 found from this seed (isolated or decoy domain).</div>`;
+  } else {
+    for (const [typeName, items] of Object.entries(grouped)) {
+      html += `<details open class="card"><summary class="group-summary">${esc(typeName.toUpperCase())} (${items.length})</summary>`;
+      for (const item of items) {
+        html += `<div class="link-row" onclick="runPivotQuery('${esc(item.indicator)}')">
+          <div><span class="mono">${esc(item.indicator)}</span> ${bandBadge(item.band)} <b>${item.confidence.toFixed(2)}</b></div>
+          <div class="muted">${esc(item.reason)}</div>
+          <div class="muted">Evidence: ${esc(item.evidence_ids.slice(0, 4).join(", "))}</div>
+        </div>`;
+      }
+      html += `</details>`;
+    }
+  }
+
+  if (data.weak_leads.length) {
+    html += `<details class="card"><summary class="group-summary">Weak Leads 0.35–0.54 (Not Expanded: ${data.weak_leads.length})</summary>`;
+    for (const wl of data.weak_leads) {
+      html += `<div class="link-row">
+        <div><span class="mono">${esc(wl.indicator)}</span> ${bandBadge(wl.band)} <b>${wl.confidence.toFixed(2)}</b></div>
+        <div class="muted">${esc(wl.reason)}</div>
+      </div>`;
+    }
+    html += `</details>`;
+  }
+
+  el.innerHTML = html;
+  renderNarrationAndSnippets(data);
+}
+
+function updateDownloadButtons() {
+  const has = Boolean(currentTarget);
+  document.getElementById("btn-download-pdf").disabled = !has;
+  document.getElementById("btn-download-json").disabled = !has;
+}
+
+async function loadCampaigns() {
+  const resp = await fetch("/api/campaigns");
+  const data = await resp.json();
+  campaignsCache = data.campaigns || [];
+  const el = document.getElementById("campaigns-content");
+  const sel = document.getElementById("disrupt-select");
+  sel.innerHTML = "";
+
+  let html = `<p class="muted">Unmasked ${campaignsCache.length} clusters; ${data.unattributed_count} tiny/benign indicators labelled Unattributed.</p>`;
+  for (const c of campaignsCache) {
+    sel.innerHTML += `<option value="${esc(c.campaign_id)}">${esc(c.campaign_id)} — ${esc(c.name)}</option>`;
+    const seedPick = (c.members.domain && c.members.domain[0]) || c.all_members[0];
+    html += `<div class="card">
+      <h4>${esc(c.campaign_id)}: ${esc(c.name)}</h4>
+      <p><b>Lure:</b> ${esc(c.lure_type)} | <b>Cohesion:</b> ${c.cohesion_score}</p>
+      <p>Domains: ${c.indicator_counts.domain} | UPIs: ${c.indicator_counts.upi} | Phones: ${c.indicator_counts.phone} | Channels: ${c.indicator_counts.channel}</p>
+      <p class="muted">Window: ${esc(c.first_seen)} to ${esc(c.last_seen)} (${c.rotation_waves.length} wave(s))</p>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+        <button class="btn btn-primary" onclick="runPivotQuery('${esc(seedPick)}')">Explore Graph</button>
+        <button class="btn btn-secondary" onclick="window.open('/api/casefile/${esc(c.campaign_id)}.pdf')">PDF</button>
+        <button class="btn btn-secondary" onclick="window.open('/api/casefile/${esc(c.campaign_id)}.json')">JSON</button>
+      </div>
+    </div>`;
+  }
+  el.innerHTML = html;
+  if (campaignsCache.length) {
+    loadDisruption(campaignsCache[0].campaign_id);
+  }
+}
+
+async function runWhyNot() {
+  const a = document.getElementById("wn-a").value.trim();
+  const b = document.getElementById("wn-b").value.trim();
+  if (!a || !b) return;
+  const resp = await fetch(`/api/why-not?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+  const d = await resp.json();
+  const el = document.getElementById("whynot-content");
+  if (!d.found) {
+    el.innerHTML = `<div class="error-box">${esc(d.error)}</div>`;
+    return;
+  }
+  let rows = "";
+  for (const c of d.shared_clues || []) {
+    rows += `<tr>
+      <td>${esc(c.clue_type)}</td>
+      <td class="mono">${esc(c.clue_value)}</td>
+      <td>${c.base_weight}</td>
+      <td>${c.degree}</td>
+      <td>${c.final_weight.toFixed(3)}</td>
+      <td>${esc(c.discount_reason)}</td>
+    </tr>`;
+  }
+  el.innerHTML = `<div class="card">
+    <h4>Pair Score: ${d.direct_score.toFixed(4)} ${bandBadge(d.direct_band)}</h4>
+    <p>${esc(d.summary)}</p>
+    ${d.cap_applied ? `<p><b>Cap applied:</b> ${esc(d.cap_applied)}</p>` : ""}
+    ${rows ? `<table class="mini"><thead><tr><th>Type</th><th>Shared</th><th>Base</th><th>Deg</th><th>Final</th><th>Discount</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+  </div>`;
+}
+
+async function loadDisruption(campId) {
+  if (!campId) return;
+  const resp = await fetch(`/api/disrupt/${encodeURIComponent(campId)}`);
+  const d = await resp.json();
+  let html = `<div class="card">
+    <h4>${esc(d.headline)}</h4>
+    <p class="muted">${esc(d.simulation_disclaimer)}</p>
+  </div>`;
+  for (const a of d.actions || []) {
+    html += `<div class="card">
+      <h4>#${a.rank} [${esc(a.type)}] <span class="mono">${esc(a.target)}</span></h4>
+      <p><b>Agency:</b> ${esc(a.agency)} | <b>Urgency:</b> ${esc(a.urgency)}</p>
+      <p>${esc(a.rationale)} (Cumulative: <b>${a.cumulative_affected_count}/${d.total_count}</b> = ${a.cumulative_pct}%)</p>
+      <p class="muted">Evidence: ${esc(a.evidence_ids.slice(0, 6).join(", "))}</p>
+    </div>`;
+  }
+  if (d.excluded_shared_infra && d.excluded_shared_infra.length) {
+    html += `<div class="card"><h4>Excluded Shared Infrastructure (Safety Guard)</h4>`;
+    for (const ex of d.excluded_shared_infra) {
+      html += `<p class="muted"><span class="mono">${esc(ex.target)}</span> (${esc(ex.type)}): ${esc(ex.reason)}</p>`;
+    }
+    html += `</div>`;
+  }
+  document.getElementById("disrupt-content").innerHTML = html;
+}
+
+async function loadScores(heldOut = false) {
+  const el = document.getElementById("scores-content");
+  el.innerHTML = `<div class="empty-state">Computing B-cubed metrics${heldOut ? " + 5 held-out seeds" : ""}...</div>`;
+  const resp = await fetch(`/api/scores?held_out=${heldOut}`);
+  const s = await resp.json();
+  const m = s.main;
+  let html = `<div class="card">
+    <h4>Main System (B-Cubed)</h4>
+    <p><b>Overall:</b> P=${m.overall_precision} R=${m.overall_recall} <b>F1=${m.overall_f1}</b></p>
+    <p><b>Campaign-Only:</b> P=${m.campaign_precision} R=${m.campaign_recall} <b>F1=${m.campaign_f1}</b></p>
+    <p class="muted">Clusters: ${m.clusters_found} | Mis-grouped items: ${m.error_count}</p>
+  </div>`;
+
+  html += `<div class="card"><h4>Baselines</h4><table class="mini">
+    <thead><tr><th>System</th><th>Overall F1</th><th>Camp P</th><th>Camp R</th><th>Camp F1</th></tr></thead><tbody>`;
+  for (const [k, v] of Object.entries(s.baselines)) {
+    html += `<tr><td>${esc(k)}</td><td>${v.overall_f1}</td><td>${v.campaign_precision}</td><td>${v.campaign_recall}</td><td>${v.campaign_f1}</td></tr>`;
+  }
+  html += `</tbody></table></div>`;
+
+  html += `<div class="card"><h4>Family Ablation</h4><table class="mini">
+    <thead><tr><th>Ablation</th><th>Overall F1</th><th>Camp P</th><th>Camp R</th><th>Camp F1</th></tr></thead><tbody>`;
+  for (const [k, v] of Object.entries(s.ablation)) {
+    html += `<tr><td>${esc(k)}</td><td>${v.overall_f1}</td><td>${v.campaign_precision}</td><td>${v.campaign_recall}</td><td>${v.campaign_f1}</td></tr>`;
+  }
+  html += `</tbody></table></div>`;
+
+  if (s.held_out && s.held_out.mean_campaign_f1 !== undefined) {
+    const h = s.held_out;
+    html += `<div class="card"><h4>Held-Out 5 Seeds (Frozen Weights)</h4>
+      <p>Mean Overall F1: <b>${h.mean_overall_f1}</b> (Worst: ${h.worst_overall_f1})</p>
+      <p>Mean Campaign F1: <b>${h.mean_campaign_f1}</b> (Worst: ${h.worst_campaign_f1})</p>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+}
+
+async function refreshHealth() {
+  const resp = await fetch("/api/health");
+  const h = await resp.json();
+  document.getElementById("status-pill").textContent =
+    `${h.observations} obs | ${h.indicators} nodes | ${h.campaigns} clusters`;
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  initGraph();
+  await refreshHealth();
+  await loadCampaigns();
+  loadScores(false);
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById("search-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("seed-input").value.trim();
+    if (q) runPivotQuery(q);
+  });
+
+  document.querySelectorAll(".sample-strip .chip").forEach((btn) => {
+    btn.addEventListener("click", () => runPivotQuery(btn.dataset.seed));
+  });
+
+  document.getElementById("toggle-weak").addEventListener("change", () => {
+    if (lastPivot) renderPivotGraph(lastPivot);
+  });
+
+  document.getElementById("btn-whynot").addEventListener("click", runWhyNot);
+  document.querySelectorAll(".wn-presets .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("wn-a").value = btn.dataset.a;
+      document.getElementById("wn-b").value = btn.dataset.b;
+      runWhyNot();
+    });
+  });
+
+  document.getElementById("disrupt-select").addEventListener("change", (e) => {
+    loadDisruption(e.target.value);
+  });
+
+  document.getElementById("btn-run-heldout").addEventListener("click", () => loadScores(true));
+
+  document.getElementById("btn-download-pdf").addEventListener("click", () => {
+    if (currentTarget) window.open(`/api/casefile/${encodeURIComponent(currentTarget)}.pdf`);
+  });
+  document.getElementById("btn-download-json").addEventListener("click", () => {
+    if (currentTarget) window.open(`/api/casefile/${encodeURIComponent(currentTarget)}.json`);
+  });
+
+  document.getElementById("upload-input").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    const resp = await fetch("/api/upload", { method: "POST", body: fd });
+    const res = await resp.json();
+    if (!resp.ok) {
+      document.getElementById("evidence-panel").innerHTML =
+        `<div class="error-box"><b>Upload Rejected:</b> ${esc(res.detail)}</div>`;
+    } else {
+      await refreshHealth();
+      await loadCampaigns();
+      document.getElementById("evidence-panel").innerHTML = `<div class="card">
+        <h4>Live Upload Accepted</h4>
+        <p>Added <b>${res.added_observations}</b> observation(s), <b>${res.new_indicators_count}</b> new indicator(s).</p>
+        <p class="muted">New sample: ${esc((res.new_indicators_sample || []).join(", "))}</p>
+      </div>`;
+    }
+    e.target.value = "";
+  });
+});

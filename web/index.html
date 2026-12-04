@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScamGraph — Infrastructure Pivot &amp; Case File</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/vendor/cytoscape.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">SG</span>
+      <div>
+        <h1>ScamGraph</h1>
+        <p class="subtitle">Synthetic Infrastructure Pivot &amp; Campaign Triage (Offline)</p>
+      </div>
+    </div>
+
+    <form id="search-form" class="search-bar">
+      <input id="seed-input" type="text" placeholder="Enter .example domain, @fakepay UPI, +91-00000-NNNNN phone, or channel..." />
+      <button type="submit" class="btn btn-primary">Pivot</button>
+    </form>
+
+    <div class="top-actions">
+      <label class="btn btn-secondary file-btn">
+        Upload JSONL
+        <input id="upload-input" type="file" accept=".jsonl,.txt" hidden />
+      </label>
+      <button id="btn-download-pdf" class="btn btn-accent" disabled>Download PDF</button>
+      <button id="btn-download-json" class="btn btn-secondary" disabled>Download JSON</button>
+    </div>
+  </header>
+
+  <section class="sample-strip">
+    <span class="strip-label">Sample seeds:</span>
+    <button class="chip" data-seed="metro-challan-w1-01.example">Domain: e-Challan</button>
+    <button class="chip" data-seed="kyc-verify01@testupi">UPI: KYC Update</button>
+    <button class="chip" data-seed="+91-00000-33001">Phone: Courier</button>
+    <button class="chip" data-seed="tg-task-vip-01">Channel: Task/Loan</button>
+    <button class="chip chip-muted" data-seed="echallan-gov-verify-lookalike.example">Decoy: Look-alike</button>
+    <label class="toggle-weak">
+      <input type="checkbox" id="toggle-weak" checked />
+      Show weak leads (0.35–0.54)
+    </label>
+    <span id="status-pill" class="status-pill">Loading world...</span>
+  </section>
+
+  <main class="workspace">
+    <section class="left-pane">
+      <nav class="tabs">
+        <button class="tab active" data-tab="pivot">Pivot</button>
+        <button class="tab" data-tab="campaigns">Campaigns</button>
+        <button class="tab" data-tab="whynot">Why Not</button>
+        <button class="tab" data-tab="disrupt">Disrupt</button>
+        <button class="tab" data-tab="scores">Scores</button>
+      </nav>
+
+      <div id="tab-pivot" class="tab-panel active">
+        <div id="pivot-content" class="empty-state">Select a sample seed or search an indicator to begin pivoting.</div>
+      </div>
+
+      <div id="tab-campaigns" class="tab-panel">
+        <div id="campaigns-content" class="empty-state">Loading unmasked campaigns...</div>
+      </div>
+
+      <div id="tab-whynot" class="tab-panel">
+        <div class="whynot-controls">
+          <h3>Why NOT Linked? Diagnostic</h3>
+          <p class="muted">Inspect what two indicators share, why clues were discounted, and the final heuristic score.</p>
+          <input id="wn-a" type="text" placeholder="Indicator A (e.g. metro-challan-w1-01.example)" />
+          <input id="wn-b" type="text" placeholder="Indicator B (e.g. legit-shared-001.example)" />
+          <div class="wn-presets">
+            <button class="chip small" data-a="metro-challan-w1-01.example" data-b="legit-shared-001.example">Shared IP Decoy</button>
+            <button class="chip small" data-a="metro-challan-w1-01.example" data-b="novabank-kyc-w1-01.example">Shared Kit Decoy</button>
+            <button class="chip small" data-a="novabank-kyc-w1-05.example" data-b="legit-shop-01.example">Recycled Phone (&gt;90d)</button>
+            <button class="chip small" data-a="metro-challan-w1-01.example" data-b="echallan-gov-verify-lookalike.example">Look-alike Domain</button>
+          </div>
+          <button id="btn-whynot" class="btn btn-primary">Compare Pair</button>
+        </div>
+        <div id="whynot-content"></div>
+      </div>
+
+      <div id="tab-disrupt" class="tab-panel">
+        <div class="disrupt-controls">
+          <label for="disrupt-select">Campaign:</label>
+          <select id="disrupt-select"></select>
+        </div>
+        <div id="disrupt-content"></div>
+      </div>
+
+      <div id="tab-scores" class="tab-panel">
+        <div class="scores-controls">
+          <button id="btn-run-heldout" class="btn btn-secondary">Run 5 Held-Out Seeds Check</button>
+        </div>
+        <div id="scores-content"></div>
+      </div>
+    </section>
+
+    <section class="center-pane">
+      <div class="graph-header">
+        <span id="graph-title">Infrastructure Graph Explorer</span>
+        <div class="legend">
+          <span class="dot c1"></span>C1
+          <span class="dot c2"></span>C2
+          <span class="dot c3"></span>C3
+          <span class="dot c4"></span>C4
+          <span class="dot weak"></span>Weak / Unattributed
+        </div>
+      </div>
+      <div id="cy"></div>
+    </section>
+
+    <aside class="right-pane">
+      <div class="panel-header">
+        <h2>Evidence &amp; Narration</h2>
+      </div>
+      <div id="evidence-panel" class="evidence-body">
+        <p class="muted">Click any graph node or edge, or run a pivot to inspect evidence IDs, arithmetic breakdowns, and rule-based agent narration.</p>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer-bar">
+    <span>SYNTHETIC DATA ONLY (.example domains, TEST-NET IPs, +91-00000-NNNNN). Heuristic scores are triage aids, not probabilities. No external network calls.</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
