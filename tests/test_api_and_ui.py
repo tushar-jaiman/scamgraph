@@ -34,8 +34,29 @@ def test_web_assets_guardrails_no_cdns_or_banned_words() -> None:
     for fname in ("index.html", "app.js", "styles.css"):
         txt = (web_dir / fname).read_text(encoding="utf-8").lower()
         assert "https://" not in txt and "http://" not in txt, f"External URL in {fname}"
+        assert "innerhtml" not in txt, f"Unsafe DOM injection found in {fname}"
         for bad in ("fraud", "criminal", "guilty"):
             assert bad not in txt, f"Banned word {bad!r} in {fname}"
+
+
+def test_readonly_ui_api_extensions() -> None:
+    p = client.get("/api/pivot", params={"q": "metro-challan-w1-01.example"}).json()
+    assert "summary" in p
+    assert p["summary"]["connected_count"] >= 40
+    assert "node_degrees" in p
+    assert len(p["hub_infra_not_expanded"]) >= 1
+
+    nb = client.get("/api/neighbors", params={"q": "metro-challan-w1-01.example"}).json()
+    assert nb["found"] is True
+    assert len(nb["neighbors"]) >= 10
+
+    wg = client.get("/api/world-graph", params={"limit": 600}).json()
+    assert wg["total_nodes"] >= 500
+    assert wg["total_edges"] >= 100
+
+    camps = client.get("/api/campaigns").json()["campaigns"]
+    dis = client.get(f"/api/disrupt/{camps[0]['campaign_id']}").json()
+    assert len(dis["affected_indicators"]) >= 1
 
 
 def test_api_pivot_whynot_disrupt_casefile_and_scores() -> None:

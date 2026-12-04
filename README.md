@@ -127,8 +127,19 @@ All weights, knees, and bands are centralized in `SCORING_CONFIG` in `scamgraph/
 - **Part A:** Pivot engine, normalization, centralized heuristic scoring, Why-NOT-linked diagnostics, rule-based agent narration.
 - **Part B:** Connected-components + seeded Louvain bridge splitting, campaign profiles, B-cubed evaluation + baselines + ablation + held-out seeds.
 - **Part C:** ReportLab multi-page PDF (1-page executive brief + wrapped tables, `Rs.` currency text, draft `.example` notices) and SHA-256 JSON case files.
-- **Standout Features:** Greedy disruption planner (excluding shared infra), Why-NOT-linked, deterministic investigator narration, validated live JSONL upload, interactive Cytoscape.js graph explorer.
+- **Standout Features & Investigator Console (`web/`):**
+  - Dark-theme 3-pane console (`1366x768`, center graph `62.2%` width, Okabe-Ito color-blind-safe palette, zero `innerHTML` — safe DOM & SVG construction only, `0` external network requests).
+  - Interactive Cytoscape.js graph with inline local SVG type icons, degree-bounded node sizes, solid/dashed confidence edges, `"By Hop"` and `"Stable Force"` layouts, hover neighborhood highlight, double-click 1-hop expansion (`/api/neighbors`), seed-to-node path highlight, collapsible domain-group nodes, `"not expanded"` hub infrastructure nodes, zoom-gated/hover labels, in-graph search, PNG export, and 600-node world view (`/api/world-graph`).
+  - Rule-based hop-by-hop replay (`Play` / `Step` / `Reset`), collapsible Evidence Drawer arithmetic, and `Why Not Linked` discounted clue cards.
+  - Hand-drawn SVG charts for `Campaigns` (rotation-wave timelines), `Disrupt` (ranked target impact bars + graph impact dimming toggle), and `Scores` (baseline comparison, family ablation, 5 held-out seeds).
 - **Part D (Bonus):** Business Kundli (`world/businesses.json`, `scamgraph/kundli.py`, `/api/kundli`, UI tab) linking extracted indicators directly into Part A pivots.
+
+### Console Screenshots (Verified at `1366x768`)
+
+![Investigate Console — Path Highlight & Evidence Drawer](docs/screenshots/investigate.png)
+![Campaigns — Rotation Waves SVG Timelines](docs/screenshots/campaigns.png)
+![Disrupt — Greedy Impact Bars & Graph Dimming](docs/screenshots/disrupt.png)
+![Scores — B-Cubed Baselines, Ablation & Held-Out Seeds](docs/screenshots/scores.png)
 
 ---
 
