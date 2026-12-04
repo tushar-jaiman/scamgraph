@@ -179,8 +179,11 @@ def run_pivot(index: ScamGraphIndex, raw_seed: str) -> dict[str, Any]:
                     "confidence": round(hop_w, 4),
                     "band": get_band(hop_w),
                     "reason": reason,
-                    "evidence_ids": edge_ev,
-                    "breakdown": edata["breakdown"],
+                    "evidence_ids": edge_ev[:10],
+                    "breakdown": {
+                        "family_scores": edata["breakdown"].get("family_scores", {}),
+                        "cap_applied": edata["breakdown"].get("cap_applied"),
+                    },
                 }
 
             entry = {

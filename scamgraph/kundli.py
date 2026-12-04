@@ -407,6 +407,10 @@ def analyze_business_kundli(
                 impersonation_signals += 1
                 adjust(-25, f"UPI {up} conflicts with official UPI {fp['official_upi']}", reg.get("record_id") or biz["business_id"])
                 claim_checks.append({"claim": f"UPI {up}", "status": "Conflict", "detail": f"Official UPI is {fp['official_upi']}."})
+            elif reg["entity_status"] != "Active":
+                impersonation_signals += 1
+                adjust(-20, f"Closed/inactive entity cannot solicit via active UPI {up}", reg.get("record_id") or biz["business_id"])
+                claim_checks.append({"claim": f"UPI {up}", "status": "Conflict", "detail": f"Entity status is '{reg['entity_status']}'."})
 
         if matched_fp > 0 and impersonation_signals == 0:
             bonus = min(15, matched_fp * 5)
