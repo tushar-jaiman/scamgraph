@@ -3,8 +3,18 @@ const CAMP_COLORS = {
   "CAMP-01": "#2563eb",
   "CAMP-02": "#dc2626",
   "CAMP-03": "#0d9488",
-  "CAMP-04": "#9333ea",
+  "CAMP-04": "#7c3aed",
   "CAMP-05": "#ea580c",
+};
+
+const TYPE_SHAPES = {
+  domain: "round-rectangle",
+  upi: "diamond",
+  phone: "hexagon",
+  channel: "triangle",
+  tracking_id: "star",
+  tls_cert: "octagon",
+  ip: "ellipse",
 };
 
 let cy = null;
@@ -34,24 +44,42 @@ function nodeColor(campId, isWeak) {
   return "#64748b";
 }
 
+function shortLabel(val) {
+  if (!val) return "";
+  let s = val.replace(/\.example$/i, "");
+  return s.length > 20 ? s.slice(0, 17) + "..." : s;
+}
+
 function initGraph() {
   cy = cytoscape({
     container: document.getElementById("cy"),
     elements: [],
+    wheelSensitivity: 0.25,
     style: [
       {
         selector: "node",
         style: {
           "background-color": "data(color)",
+          shape: "data(shape)",
           label: "data(shortLabel)",
           "font-size": 9,
-          color: "#102a43",
+          "font-weight": 600,
+          color: "#0f172a",
           "text-valign": "bottom",
-          "text-margin-y": 3,
+          "text-margin-y": 5,
+          "text-background-color": "#ffffff",
+          "text-background-opacity": 0.92,
+          "text-background-padding": "2px",
+          "text-background-shape": "roundrectangle",
+          "text-border-width": 0.6,
+          "text-border-color": "#cbd5e1",
+          "text-border-opacity": 0.85,
           width: "data(size)",
           height: "data(size)",
           "border-width": "data(borderW)",
-          "border-color": "#0f172a",
+          "border-color": "data(borderColor)",
+          "transition-property": "opacity",
+          "transition-duration": "0.15s",
         },
       },
       {
@@ -61,45 +89,103 @@ function initGraph() {
           "line-color": "data(color)",
           "line-style": "data(lineStyle)",
           "curve-style": "bezier",
-          opacity: 0.82,
+          "target-arrow-shape": "data(arrow)",
+          "target-arrow-color": "data(color)",
+          "arrow-scale": 0.75,
+          opacity: 0.72,
         },
       },
       {
+        selector: ".dimmed",
+        style: { opacity: 0.14 },
+      },
+      {
         selector: "node:selected",
-        style: { "border-width": 4, "border-color": "#f59e0b" },
+        style: { "border-width": 4, "border-color": "#f59e0b", opacity: 1 },
       },
       {
         selector: "edge:selected",
-        style: { "line-color": "#f59e0b", opacity: 1 },
+        style: { "line-color": "#f59e0b", "target-arrow-color": "#f59e0b", opacity: 1, width: 4 },
       },
     ],
   });
 
   cy.on("tap", "node", (evt) => {
-    const d = evt.target.data();
-    renderNodeEvidence(d);
+    const node = evt.target;
+    const neighborhood = node.closedNeighborhood();
+    cy.elements().addClass("dimmed");
+    neighborhood.removeClass("dimmed");
+    renderNodeEvidence(node.data());
   });
 
   cy.on("tap", "edge", (evt) => {
-    const d = evt.target.data();
-    renderEdgeEvidence(d);
+    const edge = evt.target;
+    cy.elements().addClass("dimmed");
+    edge.removeClass("dimmed");
+    edge.connectedNodes().removeClass("dimmed");
+    renderEdgeEvidence(edge.data());
+  });
+
+  cy.on("tap", (evt) => {
+    if (evt.target === cy) {
+      cy.elements().removeClass("dimmed");
+    }
   });
 }
 
-function shortLabel(val) {
-  if (!val) return "";
-  return val.length > 22 ? val.slice(0, 19) + "..." : val;
+function applyGraphLayout(seedId) {
+  if (!cy || cy.nodes().length === 0) return;
+  const mode = document.getElementById("layout-select").value;
+  if (mode === "concentric") {
+    cy.layout({
+      name: "concentric",
+      animate: false,
+      padding: 36,
+      minNodeSpacing: 46,
+      avoidOverlap: true,
+      concentric: (node) => {
+        const hop = node.data("hop");
+        return Math.max(1, 10 - (hop ?? 5));
+      },
+      levelWidth: () => 1,
+    }).run();
+  } else if (mode === "breadthfirst") {
+    cy.layout({
+      name: "breadthfirst",
+      roots: seedId ? `[id = "${seedId}"]` : undefined,
+      directed: false,
+      circle: false,
+      spacingFactor: 1.45,
+      avoidOverlap: true,
+      padding: 36,
+      animate: false,
+    }).run();
+  } else {
+    cy.layout({
+      name: "cose",
+      animate: false,
+      padding: 40,
+      nodeRepulsion: 24000,
+      idealEdgeLength: 115,
+      edgeElasticity: 90,
+      gravity: 0.22,
+      numIter: 600,
+    }).run();
+  }
+  cy.fit(undefined, 32);
 }
 
 function renderPivotGraph(data) {
   if (!cy) initGraph();
   const showWeak = document.getElementById("toggle-weak").checked;
+  const edgeMode = document.getElementById("edge-mode-select").value;
   const elements = [];
   const addedNodes = new Set();
 
   if (!data.found) {
     cy.elements().remove();
     document.getElementById("graph-title").textContent = "No matching indicator";
+    document.getElementById("graph-subtitle").textContent = "Check synthetic format (.example, @fakepay, +91-00000-NNNNN)";
     return;
   }
 
@@ -108,59 +194,116 @@ function renderPivotGraph(data) {
   elements.push({
     data: {
       id: seed,
-      shortLabel: shortLabel(seed),
+      shortLabel: "★ " + shortLabel(seed),
       type: data.seed_type,
+      shape: TYPE_SHAPES[data.seed_type] || "ellipse",
       campaign: data.seed_campaign,
       confidence: 1.0,
       band: "Seed",
+      hop: 0,
       color: nodeColor(data.seed_campaign, false),
-      size: 30,
-      borderW: 3,
+      size: 34,
+      borderW: 3.5,
+      borderColor: "#f59e0b",
       raw: { indicator: seed, type: data.seed_type, confidence: 1.0, band: "Seed", reason: "Query anchor", evidence_ids: [] },
     },
   });
 
-  // Cap rendered graph nodes at 65 for readability; full list stays in grouped left panel
-  const displayLinks = data.links.slice(0, 55);
+  // Cap displayed nodes at 45 for visual clarity; full list remains in grouped Pivot panel
+  const displayLinks = data.links.slice(0, 45);
   for (const lk of displayLinks) {
     if (!addedNodes.has(lk.indicator)) {
       addedNodes.add(lk.indicator);
+      const hopDepth = lk.hop_path ? Math.max(1, lk.hop_path.length - 1) : 1;
+      const isBridgeType = lk.type === "upi" || lk.type === "phone" || lk.type === "channel";
       elements.push({
         data: {
           id: lk.indicator,
           shortLabel: shortLabel(lk.indicator),
           type: lk.type,
+          shape: TYPE_SHAPES[lk.type] || "ellipse",
           campaign: lk.campaign,
           confidence: lk.confidence,
           band: lk.band,
+          hop: hopDepth,
           color: nodeColor(lk.campaign, false),
-          size: lk.type === "upi" || lk.type === "phone" || lk.type === "channel" ? 22 : 17,
-          borderW: 1,
+          size: isBridgeType ? 24 : 18,
+          borderW: 1.5,
+          borderColor: "#0f172a",
           raw: lk,
         },
       });
     }
   }
 
+  // Build edge lookup from traversed edges
+  const edgeLookup = {};
   for (const e of data.edges || []) {
-    if (addedNodes.has(e.source) && addedNodes.has(e.target)) {
-      const conf = e.confidence || 0.55;
-      elements.push({
-        data: {
-          id: `e:${e.source}->${e.target}`,
-          source: e.source,
-          target: e.target,
-          width: Math.max(1.5, conf * 5),
-          color: conf >= 0.8 ? "#1e40af" : "#64748b",
-          lineStyle: "solid",
-          edgeInfo: e,
-        },
-      });
+    edgeLookup[`${e.source}|${e.target}`] = e;
+    edgeLookup[`${e.target}|${e.source}`] = e;
+  }
+
+  const addedEdgeKeys = new Set();
+  if (edgeMode === "backbone") {
+    // Clean pivot-tree edges from each accepted link's hop_path + direct seed edges
+    for (const lk of displayLinks) {
+      const hp = lk.hop_path || [];
+      for (let i = 0; i < hp.length - 1; i++) {
+        const u = hp[i];
+        const v = hp[i + 1];
+        if (!addedNodes.has(u) || !addedNodes.has(v)) continue;
+        const ek = u < v ? `${u}|${v}` : `${v}|${u}`;
+        if (addedEdgeKeys.has(ek)) continue;
+        addedEdgeKeys.add(ek);
+        const eInfo = edgeLookup[`${u}|${v}`] || {
+          source: u,
+          target: v,
+          confidence: lk.confidence,
+          band: lk.band,
+          reason: lk.reason,
+          evidence_ids: lk.evidence_ids,
+          breakdown: {},
+        };
+        const conf = eInfo.confidence || 0.55;
+        elements.push({
+          data: {
+            id: `e:${ek}`,
+            source: u,
+            target: v,
+            width: Math.max(1.8, conf * 4.2),
+            color: conf >= 0.8 ? "#1d4ed8" : "#64748b",
+            lineStyle: "solid",
+            arrow: "triangle",
+            edgeInfo: eInfo,
+          },
+        });
+      }
+    }
+  } else {
+    for (const e of data.edges || []) {
+      if (addedNodes.has(e.source) && addedNodes.has(e.target)) {
+        const ek = e.source < e.target ? `${e.source}|${e.target}` : `${e.target}|${e.source}`;
+        if (addedEdgeKeys.has(ek)) continue;
+        addedEdgeKeys.add(ek);
+        const conf = e.confidence || 0.55;
+        elements.push({
+          data: {
+            id: `e:${ek}`,
+            source: e.source,
+            target: e.target,
+            width: Math.max(1.2, conf * 3.8),
+            color: conf >= 0.8 ? "#1d4ed8" : "#64748b",
+            lineStyle: "solid",
+            arrow: "none",
+            edgeInfo: e,
+          },
+        });
+      }
     }
   }
 
   if (showWeak) {
-    for (const wl of (data.weak_leads || []).slice(0, 15)) {
+    for (const wl of (data.weak_leads || []).slice(0, 12)) {
       if (!addedNodes.has(wl.indicator)) {
         addedNodes.add(wl.indicator);
         elements.push({
@@ -168,12 +311,15 @@ function renderPivotGraph(data) {
             id: wl.indicator,
             shortLabel: shortLabel(wl.indicator),
             type: wl.type,
+            shape: TYPE_SHAPES[wl.type] || "ellipse",
             campaign: "Weak lead",
             confidence: wl.confidence,
             band: wl.band,
+            hop: 4,
             color: "#94a3b8",
-            size: 15,
+            size: 16,
             borderW: 1,
+            borderColor: "#475569",
             raw: wl,
           },
         });
@@ -185,9 +331,10 @@ function renderPivotGraph(data) {
             id: `w:${prev}->${wl.indicator}`,
             source: prev,
             target: wl.indicator,
-            width: 1.5,
+            width: 1.6,
             color: "#d97706",
             lineStyle: "dashed",
+            arrow: "triangle",
             edgeInfo: {
               source: prev,
               target: wl.indicator,
@@ -205,9 +352,11 @@ function renderPivotGraph(data) {
 
   cy.elements().remove();
   cy.add(elements);
-  cy.layout({ name: "cose", animate: false, padding: 24 }).run();
-  document.getElementById("graph-title").textContent =
-    `Graph: ${seed} (${displayLinks.length} of ${data.links.length} linked shown)`;
+  applyGraphLayout(seed);
+
+  document.getElementById("graph-title").textContent = `${seed} (${data.seed_campaign || "Unattributed"})`;
+  document.getElementById("graph-subtitle").textContent =
+    `Showing ${displayLinks.length} of ${data.links.length} Strong/Probable links • ${data.weak_leads.length} Weak leads • ${addedEdgeKeys.size} edges (${edgeMode})`;
 }
 
 function renderNodeEvidence(d) {
@@ -287,7 +436,6 @@ async function runPivotQuery(raw) {
   currentTarget = data.seed_campaign && data.seed_campaign.startsWith("CAMP-") ? data.seed_campaign : data.seed;
   updateDownloadButtons();
 
-  // Group links by indicator type so large results never dump flatly
   const grouped = {};
   for (const lk of data.links) {
     (grouped[lk.type] = grouped[lk.type] || []).push(lk);
@@ -556,6 +704,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadCampaigns();
   loadScores(false);
 
+  // Auto-load initial Courier multi-hop chain for an immediately clean visual
+  await runPivotQuery("+91-00000-33001");
+
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
@@ -572,6 +723,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("toggle-weak").addEventListener("change", () => {
     if (lastPivot) renderPivotGraph(lastPivot);
+  });
+
+  document.getElementById("layout-select").addEventListener("change", () => {
+    if (lastPivot && lastPivot.found) applyGraphLayout(lastPivot.seed);
+  });
+
+  document.getElementById("edge-mode-select").addEventListener("change", () => {
+    if (lastPivot) renderPivotGraph(lastPivot);
+  });
+
+  document.getElementById("btn-fit").addEventListener("click", () => {
+    if (cy) {
+      cy.elements().removeClass("dimmed");
+      cy.fit(undefined, 32);
+    }
   });
 
   document.getElementById("btn-whynot").addEventListener("click", runWhyNot);
