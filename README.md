@@ -140,7 +140,7 @@ All weights, knees, and bands are centralized in `SCORING_CONFIG` in `scamgraph/
 | G2: Offline only, no external sockets/CDNs/fonts | `test_guardrail_2_no_external_sockets` (`tests/test_pivot_and_decoys.py`) + `test_web_assets_guardrails_no_cdns_or_banned_words` (`tests/test_api_and_ui.py`) |
 | G3: Synthetic `.example`, `TEST-NET`, `+91-00000-NNNNN`, `@fakepay` | `test_guardrail_3_synthetic_indicators_only`, `test_guardrail_3_rejects_real_domains_and_ips`, `test_api_upload_validates_guardrails_and_updates_live` |
 | G4: Evidence IDs on every claim/link | `test_40_domain_campaign_fingerprint_links`, `test_casefile_json_and_pdf_guardrails` |
-| G5: Zero banned words (`"fraud"`, `"criminal"`, `"guilty"`) | Tested across world/key (`test_world_and_guardrails.py`), PDF/JSON (`test_casefile_and_disrupt.py`), UI (`test_api_and_ui.py`), Kundli (`test_kundli.py`) |
+| G5: Zero restricted legal/accusatory labels | Tested across world/key (`test_world_and_guardrails.py`), PDF/JSON (`test_casefile_and_disrupt.py`), UI (`test_api_and_ui.py`), Kundli (`test_kundli.py`) |
 | G6 & G7: Inert page snippets, ignore prompt injections | `test_decoy_7_prompt_injection_snippet_is_data_only`, `test_kundli_impersonation_links_to_part_a_and_ignores_injection` |
 | G8: Unsent draft notices only | `test_casefile_json_and_pdf_guardrails` verifies `"DRAFT: human review required"` and `.example` addresses |
 | Answer key isolation | `test_engine_never_touches_answer_key_or_generator` (`tests/test_world_and_guardrails.py`) |
