@@ -1,0 +1,338 @@
+[
+  {
+    "business_id": "BIZ-01",
+    "name": "NovaWealth Capital Advisory Pvt Ltd",
+    "aliases": ["NovaWealth", "NovaWealth Capital", "NovaWealth Advisory"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0001",
+      "entity_status": "Active",
+      "incorporated": "2021-04-12",
+      "jurisdiction": "Demo-West"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0001",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Found",
+      "record_id": "DEMO-ADV-0001",
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Active"
+    },
+    "footprint": {
+      "official_domain": "novawealth-official.example",
+      "official_phone": "+91-00000-70001",
+      "official_upi": "novawealth@mockbank"
+    }
+  },
+  {
+    "business_id": "BIZ-02",
+    "name": "Apex Horizon Trading Ltd",
+    "aliases": ["Apex Horizon Trading"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0002",
+      "entity_status": "Active",
+      "incorporated": "2019-08-03",
+      "jurisdiction": "Demo-West"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0002",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Found",
+      "record_id": "DEMO-ADV-0002",
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Active"
+    },
+    "footprint": {
+      "official_domain": "apexhorizon-west.example",
+      "official_phone": "+91-00000-70002",
+      "official_upi": "apexwest@fakepay"
+    }
+  },
+  {
+    "business_id": "BIZ-03",
+    "name": "Apex Horizon Trading Co",
+    "aliases": ["Apex Horizon Trading"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0003",
+      "entity_status": "Active",
+      "incorporated": "2022-01-19",
+      "jurisdiction": "Demo-South"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0003",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not registered"
+    },
+    "footprint": {
+      "official_domain": "apexhorizon-south.example",
+      "official_phone": "+91-00000-70003",
+      "official_upi": "apexsouth@fakepay"
+    }
+  },
+  {
+    "business_id": "BIZ-04",
+    "name": "Zenith Logistics Solutions Pvt Ltd",
+    "aliases": ["Zenith Logistics", "Zenith Logistics Solutions"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0004",
+      "entity_status": "Closed / Struck Off",
+      "incorporated": "2017-03-11",
+      "jurisdiction": "Demo-North"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0004",
+      "gst_status": "Cancelled"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not applicable"
+    },
+    "footprint": {
+      "official_domain": "zenithlogistics-closed.example",
+      "official_phone": "+91-00000-70004",
+      "official_upi": null
+    }
+  },
+  {
+    "business_id": "BIZ-05",
+    "name": "SilverLine FinServe Ltd",
+    "aliases": ["SilverLine FinServe", "SilverLine"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0005",
+      "entity_status": "Active",
+      "incorporated": "2020-11-05",
+      "jurisdiction": "Demo-West"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0005",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Found",
+      "record_id": "DEMO-ADV-0005",
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Active"
+    },
+    "footprint": {
+      "official_domain": "silverline-finserve.example",
+      "official_phone": "+91-00000-70005",
+      "official_upi": "silverline@mockbank"
+    }
+  },
+  {
+    "business_id": "BIZ-06",
+    "name": "MetroTraffic SmartPay Systems",
+    "aliases": ["MetroTraffic", "MetroTraffic SmartPay"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0006",
+      "entity_status": "Active",
+      "incorporated": "2020-02-14",
+      "jurisdiction": "Demo-Central"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0006",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Not checked",
+      "record_id": null,
+      "regulator_name": "Municipal Utility Portal (Not Checked Offline)",
+      "registration_status": "Not checked"
+    },
+    "footprint": {
+      "official_domain": "metrotraffic-official.example",
+      "official_phone": "+91-00000-70006",
+      "official_upi": "metrotraffic@fakepay"
+    }
+  },
+  {
+    "business_id": "BIZ-07",
+    "name": "SwiftParcel Express Pvt Ltd",
+    "aliases": ["SwiftParcel", "SwiftParcel Express"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0007",
+      "entity_status": "Active",
+      "incorporated": "2018-09-22",
+      "jurisdiction": "Demo-South"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0007",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not applicable"
+    },
+    "footprint": {
+      "official_domain": "swiftparcel-official.example",
+      "official_phone": "+91-00000-70007",
+      "official_upi": "swiftparcel@mockbank"
+    }
+  },
+  {
+    "business_id": "BIZ-08",
+    "name": "CloudShop Retail Hub",
+    "aliases": ["CloudShop", "CloudShop Retail"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0008",
+      "entity_status": "Active",
+      "incorporated": "2023-05-10",
+      "jurisdiction": "Demo-East"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0008",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not applicable"
+    },
+    "footprint": {
+      "official_domain": "cloudshop-vendor-001.example",
+      "official_phone": "+91-00000-70008",
+      "official_upi": "merchant-001@fakepay"
+    }
+  },
+  {
+    "business_id": "BIZ-09",
+    "name": "BlueWave Media Works",
+    "aliases": ["BlueWave Media", "BlueWave"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0009",
+      "entity_status": "Active",
+      "incorporated": "2021-07-01",
+      "jurisdiction": "Demo-West"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0009",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not applicable"
+    },
+    "footprint": {
+      "official_domain": "bluewave-media-01.example",
+      "official_phone": "+91-00000-70009",
+      "official_upi": "bluewave@fakepay"
+    }
+  },
+  {
+    "business_id": "BIZ-10",
+    "name": "GreenLeaf Agro Supplies",
+    "aliases": ["GreenLeaf Agro"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0010",
+      "entity_status": "Active",
+      "incorporated": "2020-06-18",
+      "jurisdiction": "Demo-North"
+    },
+    "gst": {
+      "status": "Found",
+      "record_id": "DEMO-GST-0010",
+      "gst_status": "Active"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not applicable"
+    },
+    "footprint": {
+      "official_domain": "greenleaf-agro.example",
+      "official_phone": "+91-00000-70010",
+      "official_upi": "greenleaf@testupi"
+    }
+  },
+  {
+    "business_id": "BIZ-11",
+    "name": "QuantumPulse Edutech",
+    "aliases": ["QuantumPulse"],
+    "registry": {
+      "status": "Found",
+      "record_id": "DEMO-REG-0011",
+      "entity_status": "Active",
+      "incorporated": "2024-01-09",
+      "jurisdiction": "Demo-South"
+    },
+    "gst": {
+      "status": "Not found",
+      "record_id": null,
+      "gst_status": "Not found"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not applicable"
+    },
+    "footprint": {
+      "official_domain": "quantumpulse-edu.example",
+      "official_phone": "+91-00000-70011",
+      "official_upi": null
+    }
+  },
+  {
+    "business_id": "BIZ-12",
+    "name": "PhantomOrbit Algo Ventures",
+    "aliases": ["PhantomOrbit", "PhantomOrbit Ventures"],
+    "registry": {
+      "status": "Not found",
+      "record_id": null,
+      "entity_status": "No official registry entry",
+      "incorporated": null,
+      "jurisdiction": null
+    },
+    "gst": {
+      "status": "Not found",
+      "record_id": null,
+      "gst_status": "Not found"
+    },
+    "regulator": {
+      "status": "Not found",
+      "record_id": null,
+      "regulator_name": "Synthetic Securities Advisory Register (Demo)",
+      "registration_status": "Not registered"
+    },
+    "footprint": {
+      "official_domain": null,
+      "official_phone": null,
+      "official_upi": null
+    }
+  }
+]

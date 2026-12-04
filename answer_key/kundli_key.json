@@ -1,0 +1,30 @@
+{
+  "scenarios": [
+    {
+      "id": "KUNDLI-IMPERSONATION",
+      "query": "SEBI-registered stock tips by NovaWealth Capital Advisory (DEMO-ADV-0001)! Guaranteed 25% monthly returns. Pay kyc-verify01@testupi via https://novabank-kyc-w1-01.example or call +91-00000-22001.",
+      "expected_verdict": "Likely impersonation"
+    },
+    {
+      "id": "KUNDLI-SAME-NAME",
+      "query": "Apex Horizon Trading",
+      "expected_verdict": "Unverified",
+      "expected_disambiguation_count": 2
+    },
+    {
+      "id": "KUNDLI-CLOSED",
+      "query": "Zenith Logistics Solutions Pvt Ltd",
+      "expected_verdict": "Unverified"
+    },
+    {
+      "id": "KUNDLI-FAKE",
+      "query": "PhantomOrbit Algo Ventures",
+      "expected_verdict": "Unverified"
+    },
+    {
+      "id": "KUNDLI-GENUINE",
+      "query": "Official client update from SilverLine FinServe Ltd (DEMO-REG-0005, DEMO-ADV-0005). Visit https://silverline-finserve.example or call +91-00000-70005. UPI: silverline@mockbank.",
+      "expected_verdict": "Consistent with records"
+    }
+  ]
+}
