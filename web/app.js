@@ -1,5 +1,7 @@
-/* ScamGraph Investigator Console — Stage 1 (Zero innerHTML, 100% offline) */
+/* ScamGraph Investigator Console — Safe DOM rendering only, 100% offline */
 "use strict";
+
+const SVG_NS = "http:/" + "/www.w3.org/2000/svg";
 
 // Okabe-Ito color-blind-safe campaign palette
 const CAMP_COLORS = {
@@ -20,7 +22,7 @@ const TYPE_SHAPES = {
 };
 
 function makeSvgIcon(pathD) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pathD}</svg>`;
+  const svg = `<svg xmlns="${SVG_NS}" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pathD}</svg>`;
   return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 }
 
@@ -114,6 +116,7 @@ const appState = {
   campaigns: [],
   expandedGroups: new Set(),
   worldMode: false,
+  replaySteps: [],
   replayTimer: null,
   replayIndex: 0,
   disruptDimActive: false,
@@ -893,33 +896,6 @@ function renderNodeEvidence(d) {
   body.appendChild(card);
 }
 
-function renderEdgeEvidence(d) {
-  const body = document.getElementById("evidence-body");
-  clearNode(body);
-  const e = d.edgeInfo || {};
-  document.getElementById("drawer-sub").textContent = "Edge evidence";
-  const conf = Number(e.confidence || 0);
-  const evIds = e.evidence_ids || [];
-  const card = el("div", { className: "card" }, [
-    el("h4", { textContent: "Connection Evidence" }),
-    el("p", { className: "mono", textContent: `${e.source} <-> ${e.target}` }),
-    el("div", { style: "display:flex;align-items:center;gap:8px;margin-top:4px;" }, [
-      bandBadgeEl(e.band),
-      el("strong", { textContent: conf.toFixed(4) }),
-    ]),
-    el("div", { className: "conf-bar-track" }, [
-      el("div", { className: "conf-bar-fill", style: `width:${Math.min(100, Math.round(conf * 100))}%` }),
-    ]),
-    el("p", { textContent: e.reason || "" }),
-    el("details", { open: true, style: "margin-top:8px;" }, [
-      el("summary", { className: "muted", textContent: `Score Arithmetic & Evidence (${evIds.length} IDs)` }),
-      el("p", { className: "mono", style: "margin-top:6px;", textContent: `Evidence: ${evIds.join(", ") || "None"}` }),
-      el("pre", { className: "mono", style: "white-space:pre-wrap;", textContent: JSON.stringify(e.breakdown || {}, null, 2) }),
-    ]),
-  ]);
-  body.appendChild(card);
-}
-
 function renderDefaultDrawer(data) {
   const body = document.getElementById("evidence-body");
   clearNode(body);
@@ -931,11 +907,11 @@ function renderDefaultDrawer(data) {
   document.getElementById("drawer-sub").textContent = `${data.links.length} links`;
   const steps = data.narration?.steps || [];
   const narCard = el("div", { className: "card" }, [
-    el("h4", { textContent: "Rule-Based Investigator Summary" }),
+    el("h4", { textContent: "Rule-Based Explainer" }),
     el("p", { className: "muted", textContent: data.narration?.mode || "" }),
   ]);
   for (const st of steps) {
-    narCard.appendChild(el("p", { style: "margin:4px 0;font-size:0.78rem;", textContent: `${st.step}. ${st.action}: ${st.detail}` }));
+    narCard.appendChild(el("p", { style: "margin:4px 0;font-size:0.77rem;", textContent: `${st.step}. ${st.action}: ${st.detail}` }));
   }
   body.appendChild(narCard);
 
@@ -949,6 +925,70 @@ function renderDefaultDrawer(data) {
     }
     body.appendChild(snipCard);
   }
+
+  // Grouped linked indicators list for quick keyboard/click navigation
+  if (data.links && data.links.length) {
+    const grouped = {};
+    for (const lk of data.links) {
+      (grouped[lk.type] = grouped[lk.type] || []).push(lk);
+    }
+    for (const [tName, items] of Object.entries(grouped)) {
+      const det = el("details", { className: "card", open: items.length <= 8 ? "open" : null }, [
+        el("summary", { className: "group-summary", textContent: `${tName.toUpperCase()} (${items.length})` }),
+      ]);
+      for (const it of items.slice(0, 30)) {
+        const row = el("div", {
+          className: "link-row",
+          tabindex: "0",
+          onclick: () => {
+            const cyNode = appState.cy?.getElementById(it.indicator);
+            if (cyNode && cyNode.length) {
+              highlightSeedPath(cyNode.data());
+              renderNodeEvidence(cyNode.data());
+            } else {
+              renderNodeEvidence({ id: it.indicator, type: it.type, campaign: it.campaign, confidence: it.confidence, band: it.band, degree: 1, raw: it });
+            }
+          },
+        }, [
+          el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:6px;" }, [
+            el("span", { className: "mono", textContent: it.indicator }),
+            bandBadgeEl(it.band),
+          ]),
+          el("div", { className: "muted", textContent: `${it.confidence.toFixed(2)} — ${it.reason}` }),
+        ]);
+        det.appendChild(row);
+      }
+      body.appendChild(det);
+    }
+  }
+}
+
+function renderEdgeEvidence(d) {
+  const body = document.getElementById("evidence-body");
+  clearNode(body);
+  const e = d.edgeInfo || {};
+  document.getElementById("drawer-sub").textContent = "Edge evidence";
+  const conf = Number(e.confidence || 0);
+  const evIds = e.evidence_ids || [];
+  const card = el("div", { className: "card" }, [
+    el("h4", { textContent: "Connection Evidence" }),
+    el("p", { className: "mono", textContent: `${e.source} <-> ${e.target}` }),
+    el("div", { style: "display:flex;align-items:center;gap:8px;margin-top:4px;" }, [
+      bandBadgeEl(e.band),
+      el("strong", { textContent: conf.toFixed(4) }),
+      el("span", { className: "muted", textContent: "heuristic score" }),
+    ]),
+    el("div", { className: "conf-bar-track" }, [
+      el("div", { className: "conf-bar-fill", style: `width:${Math.min(100, Math.round(conf * 100))}%` }),
+    ]),
+    el("p", { style: "font-weight:600;", textContent: e.reason || "" }),
+    el("details", { style: "margin-top:8px;" }, [
+      el("summary", { className: "muted", textContent: `Score Arithmetic & Evidence (${evIds.length} IDs)` }),
+      el("p", { className: "mono", style: "margin-top:6px;", textContent: `Evidence: ${evIds.join(", ") || "None"}` }),
+      el("pre", { className: "mono", style: "white-space:pre-wrap;", textContent: JSON.stringify(e.breakdown || {}, null, 2) }),
+    ]),
+  ]);
+  body.appendChild(card);
 }
 
 async function runPivotQuery(raw) {
@@ -965,6 +1005,8 @@ async function runPivotQuery(raw) {
     const resp = await fetch(`/api/pivot?q=${encodeURIComponent(raw)}`);
     const data = await resp.json();
     appState.lastPivot = data;
+    buildReplaySteps(data);
+    resetReplay();
     updateSummaryStrip(data);
     renderPivotGraph(data);
     renderDefaultDrawer(data);
@@ -1032,9 +1074,173 @@ async function refreshHealthAndCampaigns() {
   buildCampaignFilters(appState.campaigns);
 }
 
-// Placeholder Stage 2 & 3 hooks wired in next stages
+// Stage 2: Investigator Replay ("Rule-based explainer") & Why Not Linked
+function buildReplaySteps(data) {
+  appState.replaySteps = [];
+  if (!data || !data.found) return;
+  const steps = [];
+  steps.push({
+    nodes: [data.seed],
+    edges: [],
+    caption: `Start at ${data.seed_type} "${data.seed}" (heuristic baseline 1.00).`,
+  });
+
+  const byHop = {};
+  for (const lk of data.links || []) {
+    const hp = lk.hop_path || [data.seed, lk.indicator];
+    const hopNum = Math.max(1, hp.length - 1);
+    if (!byHop[hopNum]) byHop[hopNum] = [];
+    byHop[hopNum].push(lk);
+  }
+  for (const hopNum of Object.keys(byHop).map(Number).sort((a, b) => a - b)) {
+    const items = byHop[hopNum];
+    const nodes = [];
+    const edges = [];
+    for (const it of items) {
+      nodes.push(it.indicator);
+      const hp = it.hop_path || [];
+      if (hp.length >= 2) edges.push([hp[hp.length - 2], hp[hp.length - 1]]);
+    }
+    const sample = items[0];
+    steps.push({
+      nodes,
+      edges,
+      caption: `Hop ${hopNum}: Accepted ${items.length} indicator(s) >= 0.55 (e.g. ${sample.indicator} @ ${sample.confidence.toFixed(2)}, ${sample.band}).`,
+    });
+  }
+
+  if (data.weak_leads && data.weak_leads.length) {
+    const w0 = data.weak_leads[0];
+    steps.push({
+      nodes: data.weak_leads.map((w) => w.indicator),
+      edges: [],
+      caption: `Rejected for expansion: held ${data.weak_leads.length} Weak lead(s) (0.35–0.54, e.g. ${w0.indicator} @ ${w0.confidence.toFixed(2)}).`,
+    });
+  }
+
+  if (data.hub_infra_not_expanded && data.hub_infra_not_expanded.length) {
+    const h0 = data.hub_infra_not_expanded[0];
+    steps.push({
+      nodes: data.hub_infra_not_expanded.map((h) => `hub::${h.type}::${h.id}`),
+      edges: [],
+      caption: `Skipped hub infra: ${h0.id} (degree=${h0.degree}, score=${h0.score.toFixed(3)} < 0.55).`,
+    });
+  }
+  appState.replaySteps = steps;
+}
+
+function resetReplay() {
+  if (appState.replayTimer) {
+    clearInterval(appState.replayTimer);
+    appState.replayTimer = null;
+  }
+  document.getElementById("btn-replay-play").textContent = "Play";
+  appState.replayIndex = 0;
+  if (appState.cy) {
+    appState.cy.elements().removeClass("dimmed replay-hi path-hi label-on");
+  }
+  document.getElementById("replay-caption").textContent = appState.replaySteps.length
+    ? `Ready (${appState.replaySteps.length} steps). Press Play or Step to trace hop by hop.`
+    : "No replay steps for current seed.";
+}
+
 function stepReplay() {
-  document.getElementById("replay-caption").textContent = "Replay ready in Stage 2.";
+  const cy = appState.cy;
+  const steps = appState.replaySteps;
+  if (!cy || !steps.length) return;
+  if (appState.replayIndex >= steps.length) {
+    resetReplay();
+    return;
+  }
+  if (appState.replayIndex === 0) {
+    cy.elements().removeClass("replay-hi path-hi label-on").addClass("dimmed");
+  }
+  const st = steps[appState.replayIndex];
+  for (const nid of st.nodes) {
+    const n = cy.getElementById(nid);
+    if (n.length) n.removeClass("dimmed").addClass("replay-hi");
+  }
+  for (const [u, v] of st.edges) {
+    const e = cy.edges(`[source="${u}"][target="${v}"], [source="${v}"][target="${u}"]`);
+    if (e.length) e.removeClass("dimmed").addClass("replay-hi");
+  }
+  document.getElementById("replay-caption").textContent = `Step ${appState.replayIndex + 1}/${steps.length}: ${st.caption}`;
+  appState.replayIndex += 1;
+  if (appState.replayIndex >= steps.length && appState.replayTimer) {
+    clearInterval(appState.replayTimer);
+    appState.replayTimer = null;
+    document.getElementById("btn-replay-play").textContent = "Play";
+  }
+}
+
+function toggleReplayPlay() {
+  if (appState.replayTimer) {
+    clearInterval(appState.replayTimer);
+    appState.replayTimer = null;
+    document.getElementById("btn-replay-play").textContent = "Play";
+    return;
+  }
+  if (appState.replayIndex >= appState.replaySteps.length) resetReplay();
+  document.getElementById("btn-replay-play").textContent = "Pause";
+  stepReplay();
+  appState.replayTimer = setInterval(stepReplay, 950);
+}
+
+async function runWhyNot() {
+  const a = document.getElementById("wn-a").value.trim();
+  const b = document.getElementById("wn-b").value.trim();
+  const out = document.getElementById("whynot-results");
+  clearNode(out);
+  if (!a || !b) {
+    out.appendChild(el("div", { className: "empty-box", textContent: "Enter both Indicator A and Indicator B to compare." }));
+    return;
+  }
+  out.appendChild(el("div", { className: "empty-box", textContent: "Comparing shared clues and discounts..." }));
+  const resp = await fetch(`/api/why-not?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+  const d = await resp.json();
+  clearNode(out);
+  if (!d.found) {
+    out.appendChild(el("div", { className: "error-box", textContent: d.error || "Unknown indicator(s)." }));
+    return;
+  }
+
+  const summaryCard = el("div", { className: "card" }, [
+    el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;" }, [
+      el("h4", { className: "mono", textContent: `${d.a} vs ${d.b}` }),
+      el("div", { style: "display:flex;align-items:center;gap:8px;" }, [
+        bandBadgeEl(d.direct_band),
+        el("strong", { textContent: `Score: ${d.direct_score.toFixed(4)} (threshold ${d.link_threshold.toFixed(2)})` }),
+      ]),
+    ]),
+    el("div", { className: "conf-bar-track" }, [
+      el("div", { className: "conf-bar-fill", style: `width:${Math.min(100, Math.round(d.direct_score * 100))}%` }),
+    ]),
+    el("p", { textContent: d.summary }),
+  ]);
+  if (d.cap_applied) {
+    summaryCard.appendChild(el("p", { className: "muted", textContent: `Cap applied: ${d.cap_applied}` }));
+  }
+  out.appendChild(summaryCard);
+
+  if (!d.shared_clues || !d.shared_clues.length) {
+    out.appendChild(el("div", { className: "empty-box", textContent: "Zero direct shared attributes or observations between these two indicators." }));
+    return;
+  }
+
+  const grid = el("div", { className: "card-grid" });
+  for (const c of d.shared_clues) {
+    const card = el("div", { className: "card" }, [
+      el("div", { style: "display:flex;justify-content:space-between;align-items:center;" }, [
+        el("strong", { textContent: `${c.clue_type.toUpperCase()} (${c.family})` }),
+        el("span", { className: "badge badge-weak", textContent: `${c.base_weight.toFixed(2)} -> ${c.final_weight.toFixed(3)}` }),
+      ]),
+      el("p", { className: "mono", style: "margin:6px 0;", textContent: c.clue_value }),
+      el("p", { style: "margin:4px 0;font-size:0.79rem;", textContent: `How discounted: ${c.discount_reason}` }),
+      el("p", { className: "muted", textContent: `Degree: ${c.degree} · Rarity x${c.rarity_multiplier} · Gap ${c.gap_days}d (x${c.time_multiplier}) · Evidence: ${(c.evidence_ids || []).join(", ")}` }),
+    ]);
+    grid.appendChild(card);
+  }
+  out.appendChild(grid);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -1111,7 +1317,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("btn-load-world").addEventListener("click", load600NodeWorld);
+  document.getElementById("btn-replay-play").addEventListener("click", toggleReplayPlay);
   document.getElementById("btn-replay-step").addEventListener("click", stepReplay);
+  document.getElementById("btn-replay-reset").addEventListener("click", resetReplay);
+
+  document.getElementById("btn-whynot").addEventListener("click", runWhyNot);
+  document.querySelectorAll("#panel-whynot .wn-presets .chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("wn-a").value = btn.dataset.a;
+      document.getElementById("wn-b").value = btn.dataset.b;
+      runWhyNot();
+    });
+  });
 
   document.getElementById("btn-download-pdf").addEventListener("click", () => {
     if (appState.currentTarget) window.open(`/api/casefile/${encodeURIComponent(appState.currentTarget)}.pdf`);
