@@ -2,6 +2,9 @@
 
 Offline infrastructure pivoting, campaign unmasking, police-ready case file generation, and synthetic business verification for cyber triage.
 
+- **Live Deployment (Vercel):** https://enfoldai.vercel.app
+- **Repository:** https://github.com/tushar-jaiman/scamgraph
+
 > **Disclaimer:** All indicators, observations, and business records in this repository are **100% synthetic** (`.example` domains, RFC 5737 `TEST-NET` IPs, `+91-00000-NNNNN` phones, invented `@fakepay`/`@testupi`/`@mockbank`/`@demopay` UPI handles, `DEMO-*` registry IDs). All link and cluster scores are **deterministic heuristic triage scores, not probabilities**.
 
 ---
