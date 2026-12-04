@@ -460,6 +460,84 @@ async function loadScores(heldOut = false) {
   el.innerHTML = html;
 }
 
+async function runKundli() {
+  const q = document.getElementById("kundli-input").value.trim();
+  if (!q) return;
+  const resp = await fetch("/api/kundli", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ q }),
+  });
+  const d = await resp.json();
+  const el = document.getElementById("kundli-content");
+
+  const verdictColor = d.verdict === "Consistent with records"
+    ? "badge-strong"
+    : (d.verdict === "Likely impersonation" ? "badge-weak" : "badge-unlinked");
+
+  let html = `<div class="card">
+    <h4>Verdict: <span class="badge ${verdictColor}">${esc(d.verdict)}</span> | Trust Score: <b>${d.trust_score}/100</b></h4>
+    <p class="muted">${esc(d.synthetic_notice)}</p>
+  </div>`;
+
+  if (d.ignored_instructions && d.ignored_instructions.length) {
+    html += `<div class="error-box"><b>Prompt Injection Ignored (Data Only):</b> ${esc(d.ignored_instructions.join("; "))}</div>`;
+  }
+
+  if (d.part_a_pivots && d.part_a_pivots.length) {
+    html += `<div class="card"><h4>Part A Campaign Pivot Links</h4>`;
+    for (const p of d.part_a_pivots) {
+      html += `<p><span class="mono">${esc(p.indicator)}</span> (${esc(p.type)}):
+        ${p.campaign_id ? `<b>${esc(p.campaign_id)}</b> (${p.linked_count} linked)` : (p.in_part_a_graph ? "In graph (Unattributed)" : "Not in Part A world")}
+        ${p.in_part_a_graph ? `<button class="chip small" onclick="runPivotQuery('${esc(p.indicator)}')">Open Campaign in Graph</button>` : ""}
+      </p>`;
+    }
+    html += `</div>`;
+  }
+
+  if (d.disambiguation_required) {
+    html += `<div class="card"><h4>Same-Name Disambiguation (${d.matched_businesses.length} firms)</h4>
+      <p class="muted">Multiple entities match this name; both are listed without guessing.</p>`;
+    for (const mb of d.matched_businesses) {
+      html += `<div class="card"><h4>${esc(mb.name)} (${esc(mb.business_id)})</h4>
+        <p>Registry: <b>${esc(mb.sections.registry.status)}</b> (${esc(mb.sections.registry.record_id)})</p>
+        <p>GST: <b>${esc(mb.sections.gst.status)}</b> (${esc(mb.sections.gst.record_id)})</p>
+        <p>Regulator: <b>${esc(mb.sections.regulator.status)}</b> (${esc(mb.sections.regulator.record_id)})</p>
+        <p>Official Domain: <span class="mono">${esc(mb.sections.footprint.official_domain.value)}</span></p>
+      </div>`;
+    }
+    html += `</div>`;
+  } else if (d.sections) {
+    const s = d.sections;
+    html += `<div class="card"><h4>4-Section Verification Record</h4>
+      <p><b>Registry:</b> ${esc(s.registry.status)} — ${esc(s.registry.record_id)} (${esc(s.registry.entity_status)})</p>
+      <p><b>GST:</b> ${esc(s.gst.status)} — ${esc(s.gst.record_id)} (${esc(s.gst.gst_status)})</p>
+      <p><b>Regulator:</b> ${esc(s.regulator.status)} — ${esc(s.regulator.record_id)} (${esc(s.regulator.registration_status)})</p>
+      <p><b>Footprint Domain:</b> ${esc(s.footprint.official_domain.status)} (<span class="mono">${esc(s.footprint.official_domain.value)}</span>)</p>
+      <p><b>Footprint Phone:</b> ${esc(s.footprint.official_phone.status)} (<span class="mono">${esc(s.footprint.official_phone.value)}</span>)</p>
+      <p><b>Footprint UPI:</b> ${esc(s.footprint.official_upi.status)} (<span class="mono">${esc(s.footprint.official_upi.value)}</span>)</p>
+      <p class="muted">Not checked: ${esc((s.not_checked || []).join("; "))}</p>
+    </div>`;
+  }
+
+  if (d.claim_checks && d.claim_checks.length) {
+    html += `<div class="card"><h4>Claim-by-Claim Checks</h4><table class="mini"><thead><tr><th>Claim</th><th>Status</th><th>Detail</th></tr></thead><tbody>`;
+    for (const c of d.claim_checks) {
+      html += `<tr><td>${esc(c.claim)}</td><td><b>${esc(c.status)}</b></td><td>${esc(c.detail)}</td></tr>`;
+    }
+    html += `</tbody></table></div>`;
+  }
+
+  html += `<div class="card"><h4>Trust Score Arithmetic (0–100)</h4><table class="mini"><thead><tr><th>Delta</th><th>Reason</th><th>Evidence</th></tr></thead><tbody>`;
+  for (const b of d.score_breakdown || []) {
+    const sign = b.delta >= 0 ? `+${b.delta}` : `${b.delta}`;
+    html += `<tr><td><b>${sign}</b></td><td>${esc(b.reason)}</td><td class="mono">${esc(b.evidence)}</td></tr>`;
+  }
+  html += `</tbody></table></div>`;
+
+  el.innerHTML = html;
+}
+
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
@@ -510,6 +588,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   document.getElementById("btn-run-heldout").addEventListener("click", () => loadScores(true));
+
+  document.getElementById("btn-kundli").addEventListener("click", runKundli);
+  document.querySelectorAll(".kundli-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("kundli-input").value = btn.dataset.q;
+      runKundli();
+    });
+  });
 
   document.getElementById("btn-download-pdf").addEventListener("click", () => {
     if (currentTarget) window.open(`/api/casefile/${encodeURIComponent(currentTarget)}.pdf`);

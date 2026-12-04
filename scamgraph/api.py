@@ -8,11 +8,14 @@ from fastapi import FastAPI, File, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from pydantic import BaseModel
+
 from scamgraph.casefile import build_casefile_json, build_casefile_pdf
 from scamgraph.cluster import cluster_campaigns
 from scamgraph.disrupt import plan_disruption
 from scamgraph.explain import narrate_pivot
 from scamgraph.graph import ScamGraphIndex
+from scamgraph.kundli import analyze_business_kundli, load_businesses
 from scamgraph.load import load_observations, parse_jsonl_text
 from scamgraph.pivot import run_pivot, why_not_linked
 
@@ -23,6 +26,7 @@ WEB_DIR = ROOT / "web"
 class AppState:
     def __init__(self) -> None:
         self.observations: list[dict[str, Any]] = []
+        self.businesses: list[dict[str, Any]] = []
         self.index: ScamGraphIndex | None = None
         self.clustering: dict[str, Any] = {}
         self.eval_cache: dict[str, Any] | None = None
@@ -30,6 +34,7 @@ class AppState:
 
     def reset(self) -> None:
         self.observations = load_observations()
+        self.businesses = load_businesses()
         self._rebuild()
 
     def _rebuild(self) -> None:
@@ -204,6 +209,24 @@ def api_scores(held_out: bool = False) -> dict[str, Any]:
             observations=state.observations, include_held_out=held_out
         )
     return state.eval_cache
+
+
+class KundliRequest(BaseModel):
+    q: str
+
+
+@app.get("/api/kundli")
+def api_kundli_get(q: str = Query(..., min_length=1)) -> dict[str, Any]:
+    assert state.index is not None
+    return analyze_business_kundli(q, state.index, state.clustering, state.businesses)
+
+
+@app.post("/api/kundli")
+def api_kundli_post(req: KundliRequest) -> dict[str, Any]:
+    assert state.index is not None
+    if not req.q.strip():
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
+    return analyze_business_kundli(req.q, state.index, state.clustering, state.businesses)
 
 
 @app.get("/")
