@@ -292,7 +292,8 @@ def why_not_linked(index: ScamGraphIndex, raw_a: str, raw_b: str) -> dict[str, A
     elif indirect_match is not None and indirect_match["band"] == "Weak lead":
         summary = (
             f"Indirect path via {' -> '.join(indirect_match['hop_path'])} scored {indirect_match['confidence']:.3f} "
-            f"(Weak lead, below {threshold:.2f}), so it was not linked or expanded."
+            f"(Weak lead, below {threshold:.2f}), so it was not linked or expanded. "
+            f"Last-hop note: {indirect_match['reason']}."
         )
     else:
         summary = (

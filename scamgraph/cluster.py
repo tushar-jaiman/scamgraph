@@ -23,10 +23,10 @@ def _infer_lure_and_name(
     low = text.lower()
     if "challan" in low or "traffic" in low:
         return "Fake e-Challan / Traffic Fine", f"Suspected e-Challan Cluster #{camp_num}"
-    if "kyc" in low or "novabank" in low or "bank" in low:
-        return "KYC Update Impersonation", f"Suspected KYC Update Cluster #{camp_num}"
     if "parcel" in low or "courier" in low or "customs" in low:
         return "Courier / Customs Fee Scam", f"Suspected Courier Scam Cluster #{camp_num}"
+    if "kyc" in low or "novabank" in low:
+        return "KYC Update Impersonation", f"Suspected KYC Update Cluster #{camp_num}"
     if "task" in low or "loan" in low:
         return "Task Job / Loan App", f"Suspected Task & Loan Cluster #{camp_num}"
     return "Unclassified Infrastructure Cluster", f"Suspected Campaign Cluster #{camp_num}"

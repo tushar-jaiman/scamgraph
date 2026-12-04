@@ -420,6 +420,16 @@ def build_casefile_pdf(case_json: dict[str, Any]) -> bytes:
                 Paragraph(", ".join(act["evidence_ids"][:6]), cell_style),
             ]
         )
+    if len(act_rows) == 1:
+        act_rows.append(
+            [
+                Paragraph("-", cell_style),
+                Paragraph("No external action", cell_style),
+                Paragraph("Insufficient or shared-only evidence; monitor only.", cell_style),
+                Paragraph("Low", cell_style),
+                Paragraph("None", cell_style),
+            ]
+        )
     act_table = Table(act_rows, colWidths=[10 * mm, 36 * mm, 76 * mm, 24 * mm, 34 * mm])
     act_table.setStyle(
         TableStyle(
