@@ -1,0 +1,2404 @@
+{
+  "seed": 42,
+  "scored_types": [
+    "channel",
+    "domain",
+    "phone",
+    "upi"
+  ],
+  "unscored_shared_utilities": [
+    "ip",
+    "kit_hash",
+    "nameserver",
+    "page_snippet",
+    "registrar",
+    "tls_cert",
+    "tracking_id"
+  ],
+  "campaigns": {
+    "CAMP-CHALLAN": "Fake e-Challan Portal",
+    "CAMP-KYC": "KYC Update Impersonation",
+    "CAMP-COURIER": "Courier Delivery Scam",
+    "CAMP-TASKLOAN": "Task Job & Loan App"
+  },
+  "total_unique_indicators": 823,
+  "total_observations": 1849,
+  "indicators": {
+    "echallan-pay01@fakepay": {
+      "label": "CAMP-CHALLAN",
+      "type": "upi"
+    },
+    "echallan-fine02@fakepay": {
+      "label": "CAMP-CHALLAN",
+      "type": "upi"
+    },
+    "echallan-desk03@fakepay": {
+      "label": "CAMP-CHALLAN",
+      "type": "upi"
+    },
+    "+91-00000-11001": {
+      "label": "CAMP-CHALLAN",
+      "type": "phone"
+    },
+    "+91-00000-11002": {
+      "label": "CAMP-CHALLAN",
+      "type": "phone"
+    },
+    "tg-echallan-alerts": {
+      "label": "CAMP-CHALLAN",
+      "type": "channel"
+    },
+    "metro-challan-w1-01.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-02.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-03.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-04.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-05.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-06.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-07.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-08.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-09.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-10.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-11.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-12.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-13.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w1-14.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-01.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-02.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-03.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-04.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-05.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-06.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-07.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-08.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-09.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-10.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-11.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-12.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-13.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w2-14.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-01.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-02.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-03.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-04.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-05.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-06.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-07.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-08.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-09.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-10.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-11.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-12.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-13.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "metro-challan-w3-14.example": {
+      "label": "CAMP-CHALLAN",
+      "type": "domain"
+    },
+    "+91-00000-22001": {
+      "label": "CAMP-KYC",
+      "type": "phone"
+    },
+    "+91-00000-22002": {
+      "label": "CAMP-KYC",
+      "type": "phone"
+    },
+    "+91-00000-22003": {
+      "label": "CAMP-KYC",
+      "type": "phone"
+    },
+    "+91-00000-22004": {
+      "label": "CAMP-KYC",
+      "type": "phone"
+    },
+    "+91-00000-22099": {
+      "label": "CAMP-KYC",
+      "type": "phone"
+    },
+    "kyc-verify01@testupi": {
+      "label": "CAMP-KYC",
+      "type": "upi"
+    },
+    "kyc-desk02@testupi": {
+      "label": "CAMP-KYC",
+      "type": "upi"
+    },
+    "kyc-help03@fakepay": {
+      "label": "CAMP-KYC",
+      "type": "upi"
+    },
+    "tg-kyc-support": {
+      "label": "CAMP-KYC",
+      "type": "channel"
+    },
+    "wa-kyc-desk": {
+      "label": "CAMP-KYC",
+      "type": "channel"
+    },
+    "novabank-kyc-w1-01.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-02.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-03.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-04.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-05.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-06.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-07.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w1-08.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-01.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-02.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-03.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-04.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-05.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-06.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w2-07.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-01.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-02.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-03.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-04.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-05.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-06.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "novabank-kyc-w3-07.example": {
+      "label": "CAMP-KYC",
+      "type": "domain"
+    },
+    "+91-00000-33001": {
+      "label": "CAMP-COURIER",
+      "type": "phone"
+    },
+    "+91-00000-33002": {
+      "label": "CAMP-COURIER",
+      "type": "phone"
+    },
+    "+91-00000-33003": {
+      "label": "CAMP-COURIER",
+      "type": "phone"
+    },
+    "+91-00000-33004": {
+      "label": "CAMP-COURIER",
+      "type": "phone"
+    },
+    "+91-00000-33005": {
+      "label": "CAMP-COURIER",
+      "type": "phone"
+    },
+    "+91-00000-33006": {
+      "label": "CAMP-COURIER",
+      "type": "phone"
+    },
+    "tg-parcel-desk01": {
+      "label": "CAMP-COURIER",
+      "type": "channel"
+    },
+    "tg-parcel-desk02": {
+      "label": "CAMP-COURIER",
+      "type": "channel"
+    },
+    "tg-parcel-desk03": {
+      "label": "CAMP-COURIER",
+      "type": "channel"
+    },
+    "tg-parcel-desk04": {
+      "label": "CAMP-COURIER",
+      "type": "channel"
+    },
+    "tg-parcel-desk05": {
+      "label": "CAMP-COURIER",
+      "type": "channel"
+    },
+    "parcel-fee01@mockbank": {
+      "label": "CAMP-COURIER",
+      "type": "upi"
+    },
+    "parcel-fee02@mockbank": {
+      "label": "CAMP-COURIER",
+      "type": "upi"
+    },
+    "parcel-fee03@mockbank": {
+      "label": "CAMP-COURIER",
+      "type": "upi"
+    },
+    "parcel-fee04@mockbank": {
+      "label": "CAMP-COURIER",
+      "type": "upi"
+    },
+    "swiftparcel-track-01.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-02.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-03.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-04.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-05.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-06.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-07.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-08.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-09.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-10.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-11.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-12.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-13.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "swiftparcel-track-14.example": {
+      "label": "CAMP-COURIER",
+      "type": "domain"
+    },
+    "quicktask-app-01.example": {
+      "label": "CAMP-TASKLOAN",
+      "type": "domain"
+    },
+    "quicktask-app-02.example": {
+      "label": "CAMP-TASKLOAN",
+      "type": "domain"
+    },
+    "quicktask-app-03.example": {
+      "label": "CAMP-TASKLOAN",
+      "type": "domain"
+    },
+    "quicktask-app-04.example": {
+      "label": "CAMP-TASKLOAN",
+      "type": "domain"
+    },
+    "quicktask-app-05.example": {
+      "label": "CAMP-TASKLOAN",
+      "type": "domain"
+    },
+    "tg-task-vip-01": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-02": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-03": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-04": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-05": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-06": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-07": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "tg-task-vip-08": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "wa-loan-desk-01": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "wa-loan-desk-02": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "wa-loan-desk-03": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "wa-loan-desk-04": {
+      "label": "CAMP-TASKLOAN",
+      "type": "channel"
+    },
+    "+91-00000-44001": {
+      "label": "CAMP-TASKLOAN",
+      "type": "phone"
+    },
+    "+91-00000-44002": {
+      "label": "CAMP-TASKLOAN",
+      "type": "phone"
+    },
+    "+91-00000-44003": {
+      "label": "CAMP-TASKLOAN",
+      "type": "phone"
+    },
+    "+91-00000-44004": {
+      "label": "CAMP-TASKLOAN",
+      "type": "phone"
+    },
+    "+91-00000-44005": {
+      "label": "CAMP-TASKLOAN",
+      "type": "phone"
+    },
+    "+91-00000-44006": {
+      "label": "CAMP-TASKLOAN",
+      "type": "phone"
+    },
+    "task-bonus01@demopay": {
+      "label": "CAMP-TASKLOAN",
+      "type": "upi"
+    },
+    "task-bonus02@demopay": {
+      "label": "CAMP-TASKLOAN",
+      "type": "upi"
+    },
+    "task-bonus03@demopay": {
+      "label": "CAMP-TASKLOAN",
+      "type": "upi"
+    },
+    "task-bonus04@demopay": {
+      "label": "CAMP-TASKLOAN",
+      "type": "upi"
+    },
+    "task-bonus05@demopay": {
+      "label": "CAMP-TASKLOAN",
+      "type": "upi"
+    },
+    "legit-shared-001.example": {
+      "label": "benign-0001",
+      "type": "domain"
+    },
+    "legit-shared-002.example": {
+      "label": "benign-0002",
+      "type": "domain"
+    },
+    "legit-shared-003.example": {
+      "label": "benign-0003",
+      "type": "domain"
+    },
+    "legit-shared-004.example": {
+      "label": "benign-0004",
+      "type": "domain"
+    },
+    "legit-shared-005.example": {
+      "label": "benign-0005",
+      "type": "domain"
+    },
+    "legit-shared-006.example": {
+      "label": "benign-0006",
+      "type": "domain"
+    },
+    "legit-shared-007.example": {
+      "label": "benign-0007",
+      "type": "domain"
+    },
+    "legit-shared-008.example": {
+      "label": "benign-0008",
+      "type": "domain"
+    },
+    "legit-shared-009.example": {
+      "label": "benign-0009",
+      "type": "domain"
+    },
+    "legit-shared-010.example": {
+      "label": "benign-0010",
+      "type": "domain"
+    },
+    "legit-shared-011.example": {
+      "label": "benign-0011",
+      "type": "domain"
+    },
+    "legit-shared-012.example": {
+      "label": "benign-0012",
+      "type": "domain"
+    },
+    "legit-shared-013.example": {
+      "label": "benign-0013",
+      "type": "domain"
+    },
+    "legit-shared-014.example": {
+      "label": "benign-0014",
+      "type": "domain"
+    },
+    "legit-shared-015.example": {
+      "label": "benign-0015",
+      "type": "domain"
+    },
+    "legit-shared-016.example": {
+      "label": "benign-0016",
+      "type": "domain"
+    },
+    "legit-shared-017.example": {
+      "label": "benign-0017",
+      "type": "domain"
+    },
+    "legit-shared-018.example": {
+      "label": "benign-0018",
+      "type": "domain"
+    },
+    "legit-shared-019.example": {
+      "label": "benign-0019",
+      "type": "domain"
+    },
+    "legit-shared-020.example": {
+      "label": "benign-0020",
+      "type": "domain"
+    },
+    "legit-shared-021.example": {
+      "label": "benign-0021",
+      "type": "domain"
+    },
+    "legit-shared-022.example": {
+      "label": "benign-0022",
+      "type": "domain"
+    },
+    "legit-shared-023.example": {
+      "label": "benign-0023",
+      "type": "domain"
+    },
+    "legit-shared-024.example": {
+      "label": "benign-0024",
+      "type": "domain"
+    },
+    "legit-shared-025.example": {
+      "label": "benign-0025",
+      "type": "domain"
+    },
+    "legit-shared-026.example": {
+      "label": "benign-0026",
+      "type": "domain"
+    },
+    "legit-shared-027.example": {
+      "label": "benign-0027",
+      "type": "domain"
+    },
+    "legit-shared-028.example": {
+      "label": "benign-0028",
+      "type": "domain"
+    },
+    "legit-shared-029.example": {
+      "label": "benign-0029",
+      "type": "domain"
+    },
+    "legit-shared-030.example": {
+      "label": "benign-0030",
+      "type": "domain"
+    },
+    "legit-shared-031.example": {
+      "label": "benign-0031",
+      "type": "domain"
+    },
+    "legit-shared-032.example": {
+      "label": "benign-0032",
+      "type": "domain"
+    },
+    "legit-shared-033.example": {
+      "label": "benign-0033",
+      "type": "domain"
+    },
+    "legit-shared-034.example": {
+      "label": "benign-0034",
+      "type": "domain"
+    },
+    "legit-shared-035.example": {
+      "label": "benign-0035",
+      "type": "domain"
+    },
+    "legit-shared-036.example": {
+      "label": "benign-0036",
+      "type": "domain"
+    },
+    "legit-shared-037.example": {
+      "label": "benign-0037",
+      "type": "domain"
+    },
+    "legit-shared-038.example": {
+      "label": "benign-0038",
+      "type": "domain"
+    },
+    "legit-shared-039.example": {
+      "label": "benign-0039",
+      "type": "domain"
+    },
+    "legit-shared-040.example": {
+      "label": "benign-0040",
+      "type": "domain"
+    },
+    "legit-shared-041.example": {
+      "label": "benign-0041",
+      "type": "domain"
+    },
+    "legit-shared-042.example": {
+      "label": "benign-0042",
+      "type": "domain"
+    },
+    "legit-shared-043.example": {
+      "label": "benign-0043",
+      "type": "domain"
+    },
+    "legit-shared-044.example": {
+      "label": "benign-0044",
+      "type": "domain"
+    },
+    "legit-shared-045.example": {
+      "label": "benign-0045",
+      "type": "domain"
+    },
+    "legit-shared-046.example": {
+      "label": "benign-0046",
+      "type": "domain"
+    },
+    "legit-shared-047.example": {
+      "label": "benign-0047",
+      "type": "domain"
+    },
+    "legit-shared-048.example": {
+      "label": "benign-0048",
+      "type": "domain"
+    },
+    "legit-shared-049.example": {
+      "label": "benign-0049",
+      "type": "domain"
+    },
+    "legit-shared-050.example": {
+      "label": "benign-0050",
+      "type": "domain"
+    },
+    "legit-shared-051.example": {
+      "label": "benign-0051",
+      "type": "domain"
+    },
+    "legit-shared-052.example": {
+      "label": "benign-0052",
+      "type": "domain"
+    },
+    "legit-shared-053.example": {
+      "label": "benign-0053",
+      "type": "domain"
+    },
+    "legit-shared-054.example": {
+      "label": "benign-0054",
+      "type": "domain"
+    },
+    "legit-shared-055.example": {
+      "label": "benign-0055",
+      "type": "domain"
+    },
+    "legit-shared-056.example": {
+      "label": "benign-0056",
+      "type": "domain"
+    },
+    "legit-shared-057.example": {
+      "label": "benign-0057",
+      "type": "domain"
+    },
+    "legit-shared-058.example": {
+      "label": "benign-0058",
+      "type": "domain"
+    },
+    "legit-shared-059.example": {
+      "label": "benign-0059",
+      "type": "domain"
+    },
+    "legit-shared-060.example": {
+      "label": "benign-0060",
+      "type": "domain"
+    },
+    "legit-shared-061.example": {
+      "label": "benign-0061",
+      "type": "domain"
+    },
+    "legit-shared-062.example": {
+      "label": "benign-0062",
+      "type": "domain"
+    },
+    "legit-shared-063.example": {
+      "label": "benign-0063",
+      "type": "domain"
+    },
+    "legit-shared-064.example": {
+      "label": "benign-0064",
+      "type": "domain"
+    },
+    "legit-shared-065.example": {
+      "label": "benign-0065",
+      "type": "domain"
+    },
+    "legit-shared-066.example": {
+      "label": "benign-0066",
+      "type": "domain"
+    },
+    "legit-shared-067.example": {
+      "label": "benign-0067",
+      "type": "domain"
+    },
+    "legit-shared-068.example": {
+      "label": "benign-0068",
+      "type": "domain"
+    },
+    "legit-shared-069.example": {
+      "label": "benign-0069",
+      "type": "domain"
+    },
+    "legit-shared-070.example": {
+      "label": "benign-0070",
+      "type": "domain"
+    },
+    "legit-shared-071.example": {
+      "label": "benign-0071",
+      "type": "domain"
+    },
+    "legit-shared-072.example": {
+      "label": "benign-0072",
+      "type": "domain"
+    },
+    "legit-shared-073.example": {
+      "label": "benign-0073",
+      "type": "domain"
+    },
+    "legit-shared-074.example": {
+      "label": "benign-0074",
+      "type": "domain"
+    },
+    "legit-shared-075.example": {
+      "label": "benign-0075",
+      "type": "domain"
+    },
+    "legit-shared-076.example": {
+      "label": "benign-0076",
+      "type": "domain"
+    },
+    "legit-shared-077.example": {
+      "label": "benign-0077",
+      "type": "domain"
+    },
+    "legit-shared-078.example": {
+      "label": "benign-0078",
+      "type": "domain"
+    },
+    "legit-shared-079.example": {
+      "label": "benign-0079",
+      "type": "domain"
+    },
+    "legit-shared-080.example": {
+      "label": "benign-0080",
+      "type": "domain"
+    },
+    "legit-shared-081.example": {
+      "label": "benign-0081",
+      "type": "domain"
+    },
+    "legit-shared-082.example": {
+      "label": "benign-0082",
+      "type": "domain"
+    },
+    "legit-shared-083.example": {
+      "label": "benign-0083",
+      "type": "domain"
+    },
+    "legit-shared-084.example": {
+      "label": "benign-0084",
+      "type": "domain"
+    },
+    "legit-shared-085.example": {
+      "label": "benign-0085",
+      "type": "domain"
+    },
+    "legit-shared-086.example": {
+      "label": "benign-0086",
+      "type": "domain"
+    },
+    "legit-shared-087.example": {
+      "label": "benign-0087",
+      "type": "domain"
+    },
+    "legit-shared-088.example": {
+      "label": "benign-0088",
+      "type": "domain"
+    },
+    "legit-shared-089.example": {
+      "label": "benign-0089",
+      "type": "domain"
+    },
+    "legit-shared-090.example": {
+      "label": "benign-0090",
+      "type": "domain"
+    },
+    "legit-shared-091.example": {
+      "label": "benign-0091",
+      "type": "domain"
+    },
+    "legit-shared-092.example": {
+      "label": "benign-0092",
+      "type": "domain"
+    },
+    "legit-shared-093.example": {
+      "label": "benign-0093",
+      "type": "domain"
+    },
+    "legit-shared-094.example": {
+      "label": "benign-0094",
+      "type": "domain"
+    },
+    "legit-shared-095.example": {
+      "label": "benign-0095",
+      "type": "domain"
+    },
+    "legit-shared-096.example": {
+      "label": "benign-0096",
+      "type": "domain"
+    },
+    "legit-shared-097.example": {
+      "label": "benign-0097",
+      "type": "domain"
+    },
+    "legit-shared-098.example": {
+      "label": "benign-0098",
+      "type": "domain"
+    },
+    "legit-shared-099.example": {
+      "label": "benign-0099",
+      "type": "domain"
+    },
+    "legit-shared-100.example": {
+      "label": "benign-0100",
+      "type": "domain"
+    },
+    "legit-shared-101.example": {
+      "label": "benign-0101",
+      "type": "domain"
+    },
+    "legit-shared-102.example": {
+      "label": "benign-0102",
+      "type": "domain"
+    },
+    "legit-shared-103.example": {
+      "label": "benign-0103",
+      "type": "domain"
+    },
+    "legit-shared-104.example": {
+      "label": "benign-0104",
+      "type": "domain"
+    },
+    "legit-shared-105.example": {
+      "label": "benign-0105",
+      "type": "domain"
+    },
+    "legit-shared-106.example": {
+      "label": "benign-0106",
+      "type": "domain"
+    },
+    "legit-shared-107.example": {
+      "label": "benign-0107",
+      "type": "domain"
+    },
+    "legit-shared-108.example": {
+      "label": "benign-0108",
+      "type": "domain"
+    },
+    "legit-shared-109.example": {
+      "label": "benign-0109",
+      "type": "domain"
+    },
+    "legit-shared-110.example": {
+      "label": "benign-0110",
+      "type": "domain"
+    },
+    "legit-shared-111.example": {
+      "label": "benign-0111",
+      "type": "domain"
+    },
+    "legit-shared-112.example": {
+      "label": "benign-0112",
+      "type": "domain"
+    },
+    "legit-shared-113.example": {
+      "label": "benign-0113",
+      "type": "domain"
+    },
+    "legit-shared-114.example": {
+      "label": "benign-0114",
+      "type": "domain"
+    },
+    "legit-shared-115.example": {
+      "label": "benign-0115",
+      "type": "domain"
+    },
+    "legit-shared-116.example": {
+      "label": "benign-0116",
+      "type": "domain"
+    },
+    "legit-shared-117.example": {
+      "label": "benign-0117",
+      "type": "domain"
+    },
+    "legit-shared-118.example": {
+      "label": "benign-0118",
+      "type": "domain"
+    },
+    "legit-shared-119.example": {
+      "label": "benign-0119",
+      "type": "domain"
+    },
+    "legit-shared-120.example": {
+      "label": "benign-0120",
+      "type": "domain"
+    },
+    "legit-shared-121.example": {
+      "label": "benign-0121",
+      "type": "domain"
+    },
+    "legit-shared-122.example": {
+      "label": "benign-0122",
+      "type": "domain"
+    },
+    "legit-shared-123.example": {
+      "label": "benign-0123",
+      "type": "domain"
+    },
+    "legit-shared-124.example": {
+      "label": "benign-0124",
+      "type": "domain"
+    },
+    "legit-shared-125.example": {
+      "label": "benign-0125",
+      "type": "domain"
+    },
+    "legit-shared-126.example": {
+      "label": "benign-0126",
+      "type": "domain"
+    },
+    "legit-shared-127.example": {
+      "label": "benign-0127",
+      "type": "domain"
+    },
+    "legit-shared-128.example": {
+      "label": "benign-0128",
+      "type": "domain"
+    },
+    "legit-shared-129.example": {
+      "label": "benign-0129",
+      "type": "domain"
+    },
+    "legit-shared-130.example": {
+      "label": "benign-0130",
+      "type": "domain"
+    },
+    "legit-shared-131.example": {
+      "label": "benign-0131",
+      "type": "domain"
+    },
+    "legit-shared-132.example": {
+      "label": "benign-0132",
+      "type": "domain"
+    },
+    "legit-shared-133.example": {
+      "label": "benign-0133",
+      "type": "domain"
+    },
+    "legit-shared-134.example": {
+      "label": "benign-0134",
+      "type": "domain"
+    },
+    "legit-shared-135.example": {
+      "label": "benign-0135",
+      "type": "domain"
+    },
+    "legit-shared-136.example": {
+      "label": "benign-0136",
+      "type": "domain"
+    },
+    "legit-shared-137.example": {
+      "label": "benign-0137",
+      "type": "domain"
+    },
+    "legit-shared-138.example": {
+      "label": "benign-0138",
+      "type": "domain"
+    },
+    "legit-shared-139.example": {
+      "label": "benign-0139",
+      "type": "domain"
+    },
+    "legit-shared-140.example": {
+      "label": "benign-0140",
+      "type": "domain"
+    },
+    "legit-shared-141.example": {
+      "label": "benign-0141",
+      "type": "domain"
+    },
+    "legit-shared-142.example": {
+      "label": "benign-0142",
+      "type": "domain"
+    },
+    "legit-shared-143.example": {
+      "label": "benign-0143",
+      "type": "domain"
+    },
+    "legit-shared-144.example": {
+      "label": "benign-0144",
+      "type": "domain"
+    },
+    "legit-shared-145.example": {
+      "label": "benign-0145",
+      "type": "domain"
+    },
+    "legit-shared-146.example": {
+      "label": "benign-0146",
+      "type": "domain"
+    },
+    "legit-shared-147.example": {
+      "label": "benign-0147",
+      "type": "domain"
+    },
+    "legit-shared-148.example": {
+      "label": "benign-0148",
+      "type": "domain"
+    },
+    "legit-shared-149.example": {
+      "label": "benign-0149",
+      "type": "domain"
+    },
+    "legit-shared-150.example": {
+      "label": "benign-0150",
+      "type": "domain"
+    },
+    "legit-portal-001.example": {
+      "label": "benign-0151",
+      "type": "domain"
+    },
+    "legit-portal-002.example": {
+      "label": "benign-0152",
+      "type": "domain"
+    },
+    "legit-portal-003.example": {
+      "label": "benign-0153",
+      "type": "domain"
+    },
+    "legit-portal-004.example": {
+      "label": "benign-0154",
+      "type": "domain"
+    },
+    "legit-portal-005.example": {
+      "label": "benign-0155",
+      "type": "domain"
+    },
+    "legit-portal-006.example": {
+      "label": "benign-0156",
+      "type": "domain"
+    },
+    "legit-portal-007.example": {
+      "label": "benign-0157",
+      "type": "domain"
+    },
+    "legit-portal-008.example": {
+      "label": "benign-0158",
+      "type": "domain"
+    },
+    "legit-portal-009.example": {
+      "label": "benign-0159",
+      "type": "domain"
+    },
+    "legit-portal-010.example": {
+      "label": "benign-0160",
+      "type": "domain"
+    },
+    "legit-portal-011.example": {
+      "label": "benign-0161",
+      "type": "domain"
+    },
+    "legit-portal-012.example": {
+      "label": "benign-0162",
+      "type": "domain"
+    },
+    "legit-portal-013.example": {
+      "label": "benign-0163",
+      "type": "domain"
+    },
+    "legit-portal-014.example": {
+      "label": "benign-0164",
+      "type": "domain"
+    },
+    "legit-portal-015.example": {
+      "label": "benign-0165",
+      "type": "domain"
+    },
+    "legit-portal-016.example": {
+      "label": "benign-0166",
+      "type": "domain"
+    },
+    "legit-portal-017.example": {
+      "label": "benign-0167",
+      "type": "domain"
+    },
+    "legit-portal-018.example": {
+      "label": "benign-0168",
+      "type": "domain"
+    },
+    "legit-portal-019.example": {
+      "label": "benign-0169",
+      "type": "domain"
+    },
+    "legit-portal-020.example": {
+      "label": "benign-0170",
+      "type": "domain"
+    },
+    "legit-portal-021.example": {
+      "label": "benign-0171",
+      "type": "domain"
+    },
+    "legit-portal-022.example": {
+      "label": "benign-0172",
+      "type": "domain"
+    },
+    "legit-portal-023.example": {
+      "label": "benign-0173",
+      "type": "domain"
+    },
+    "legit-portal-024.example": {
+      "label": "benign-0174",
+      "type": "domain"
+    },
+    "legit-portal-025.example": {
+      "label": "benign-0175",
+      "type": "domain"
+    },
+    "legit-portal-026.example": {
+      "label": "benign-0176",
+      "type": "domain"
+    },
+    "legit-portal-027.example": {
+      "label": "benign-0177",
+      "type": "domain"
+    },
+    "legit-portal-028.example": {
+      "label": "benign-0178",
+      "type": "domain"
+    },
+    "legit-portal-029.example": {
+      "label": "benign-0179",
+      "type": "domain"
+    },
+    "legit-portal-030.example": {
+      "label": "benign-0180",
+      "type": "domain"
+    },
+    "legit-portal-031.example": {
+      "label": "benign-0181",
+      "type": "domain"
+    },
+    "legit-portal-032.example": {
+      "label": "benign-0182",
+      "type": "domain"
+    },
+    "legit-portal-033.example": {
+      "label": "benign-0183",
+      "type": "domain"
+    },
+    "legit-portal-034.example": {
+      "label": "benign-0184",
+      "type": "domain"
+    },
+    "legit-portal-035.example": {
+      "label": "benign-0185",
+      "type": "domain"
+    },
+    "legit-portal-036.example": {
+      "label": "benign-0186",
+      "type": "domain"
+    },
+    "legit-portal-037.example": {
+      "label": "benign-0187",
+      "type": "domain"
+    },
+    "legit-portal-038.example": {
+      "label": "benign-0188",
+      "type": "domain"
+    },
+    "legit-portal-039.example": {
+      "label": "benign-0189",
+      "type": "domain"
+    },
+    "legit-portal-040.example": {
+      "label": "benign-0190",
+      "type": "domain"
+    },
+    "legit-portal-041.example": {
+      "label": "benign-0191",
+      "type": "domain"
+    },
+    "legit-portal-042.example": {
+      "label": "benign-0192",
+      "type": "domain"
+    },
+    "legit-portal-043.example": {
+      "label": "benign-0193",
+      "type": "domain"
+    },
+    "legit-portal-044.example": {
+      "label": "benign-0194",
+      "type": "domain"
+    },
+    "legit-portal-045.example": {
+      "label": "benign-0195",
+      "type": "domain"
+    },
+    "legit-portal-046.example": {
+      "label": "benign-0196",
+      "type": "domain"
+    },
+    "legit-portal-047.example": {
+      "label": "benign-0197",
+      "type": "domain"
+    },
+    "legit-portal-048.example": {
+      "label": "benign-0198",
+      "type": "domain"
+    },
+    "legit-portal-049.example": {
+      "label": "benign-0199",
+      "type": "domain"
+    },
+    "legit-portal-050.example": {
+      "label": "benign-0200",
+      "type": "domain"
+    },
+    "legit-portal-051.example": {
+      "label": "benign-0201",
+      "type": "domain"
+    },
+    "legit-portal-052.example": {
+      "label": "benign-0202",
+      "type": "domain"
+    },
+    "legit-portal-053.example": {
+      "label": "benign-0203",
+      "type": "domain"
+    },
+    "legit-portal-054.example": {
+      "label": "benign-0204",
+      "type": "domain"
+    },
+    "legit-portal-055.example": {
+      "label": "benign-0205",
+      "type": "domain"
+    },
+    "legit-portal-056.example": {
+      "label": "benign-0206",
+      "type": "domain"
+    },
+    "legit-portal-057.example": {
+      "label": "benign-0207",
+      "type": "domain"
+    },
+    "legit-portal-058.example": {
+      "label": "benign-0208",
+      "type": "domain"
+    },
+    "legit-portal-059.example": {
+      "label": "benign-0209",
+      "type": "domain"
+    },
+    "legit-portal-060.example": {
+      "label": "benign-0210",
+      "type": "domain"
+    },
+    "legit-portal-061.example": {
+      "label": "benign-0211",
+      "type": "domain"
+    },
+    "legit-portal-062.example": {
+      "label": "benign-0212",
+      "type": "domain"
+    },
+    "legit-portal-063.example": {
+      "label": "benign-0213",
+      "type": "domain"
+    },
+    "legit-portal-064.example": {
+      "label": "benign-0214",
+      "type": "domain"
+    },
+    "legit-portal-065.example": {
+      "label": "benign-0215",
+      "type": "domain"
+    },
+    "legit-portal-066.example": {
+      "label": "benign-0216",
+      "type": "domain"
+    },
+    "legit-portal-067.example": {
+      "label": "benign-0217",
+      "type": "domain"
+    },
+    "legit-portal-068.example": {
+      "label": "benign-0218",
+      "type": "domain"
+    },
+    "legit-portal-069.example": {
+      "label": "benign-0219",
+      "type": "domain"
+    },
+    "legit-portal-070.example": {
+      "label": "benign-0220",
+      "type": "domain"
+    },
+    "legit-portal-071.example": {
+      "label": "benign-0221",
+      "type": "domain"
+    },
+    "legit-portal-072.example": {
+      "label": "benign-0222",
+      "type": "domain"
+    },
+    "legit-portal-073.example": {
+      "label": "benign-0223",
+      "type": "domain"
+    },
+    "legit-portal-074.example": {
+      "label": "benign-0224",
+      "type": "domain"
+    },
+    "legit-portal-075.example": {
+      "label": "benign-0225",
+      "type": "domain"
+    },
+    "legit-portal-076.example": {
+      "label": "benign-0226",
+      "type": "domain"
+    },
+    "legit-portal-077.example": {
+      "label": "benign-0227",
+      "type": "domain"
+    },
+    "legit-portal-078.example": {
+      "label": "benign-0228",
+      "type": "domain"
+    },
+    "legit-portal-079.example": {
+      "label": "benign-0229",
+      "type": "domain"
+    },
+    "legit-portal-080.example": {
+      "label": "benign-0230",
+      "type": "domain"
+    },
+    "legit-portal-081.example": {
+      "label": "benign-0231",
+      "type": "domain"
+    },
+    "legit-portal-082.example": {
+      "label": "benign-0232",
+      "type": "domain"
+    },
+    "legit-portal-083.example": {
+      "label": "benign-0233",
+      "type": "domain"
+    },
+    "legit-portal-084.example": {
+      "label": "benign-0234",
+      "type": "domain"
+    },
+    "legit-portal-085.example": {
+      "label": "benign-0235",
+      "type": "domain"
+    },
+    "legit-portal-086.example": {
+      "label": "benign-0236",
+      "type": "domain"
+    },
+    "legit-portal-087.example": {
+      "label": "benign-0237",
+      "type": "domain"
+    },
+    "legit-portal-088.example": {
+      "label": "benign-0238",
+      "type": "domain"
+    },
+    "legit-portal-089.example": {
+      "label": "benign-0239",
+      "type": "domain"
+    },
+    "legit-portal-090.example": {
+      "label": "benign-0240",
+      "type": "domain"
+    },
+    "legit-portal-091.example": {
+      "label": "benign-0241",
+      "type": "domain"
+    },
+    "legit-portal-092.example": {
+      "label": "benign-0242",
+      "type": "domain"
+    },
+    "legit-portal-093.example": {
+      "label": "benign-0243",
+      "type": "domain"
+    },
+    "legit-portal-094.example": {
+      "label": "benign-0244",
+      "type": "domain"
+    },
+    "legit-portal-095.example": {
+      "label": "benign-0245",
+      "type": "domain"
+    },
+    "legit-portal-096.example": {
+      "label": "benign-0246",
+      "type": "domain"
+    },
+    "legit-portal-097.example": {
+      "label": "benign-0247",
+      "type": "domain"
+    },
+    "legit-portal-098.example": {
+      "label": "benign-0248",
+      "type": "domain"
+    },
+    "legit-portal-099.example": {
+      "label": "benign-0249",
+      "type": "domain"
+    },
+    "legit-portal-100.example": {
+      "label": "benign-0250",
+      "type": "domain"
+    },
+    "legit-portal-101.example": {
+      "label": "benign-0251",
+      "type": "domain"
+    },
+    "legit-portal-102.example": {
+      "label": "benign-0252",
+      "type": "domain"
+    },
+    "legit-portal-103.example": {
+      "label": "benign-0253",
+      "type": "domain"
+    },
+    "legit-portal-104.example": {
+      "label": "benign-0254",
+      "type": "domain"
+    },
+    "legit-portal-105.example": {
+      "label": "benign-0255",
+      "type": "domain"
+    },
+    "legit-portal-106.example": {
+      "label": "benign-0256",
+      "type": "domain"
+    },
+    "legit-portal-107.example": {
+      "label": "benign-0257",
+      "type": "domain"
+    },
+    "legit-portal-108.example": {
+      "label": "benign-0258",
+      "type": "domain"
+    },
+    "legit-portal-109.example": {
+      "label": "benign-0259",
+      "type": "domain"
+    },
+    "legit-portal-110.example": {
+      "label": "benign-0260",
+      "type": "domain"
+    },
+    "legit-portal-111.example": {
+      "label": "benign-0261",
+      "type": "domain"
+    },
+    "legit-portal-112.example": {
+      "label": "benign-0262",
+      "type": "domain"
+    },
+    "legit-portal-113.example": {
+      "label": "benign-0263",
+      "type": "domain"
+    },
+    "legit-portal-114.example": {
+      "label": "benign-0264",
+      "type": "domain"
+    },
+    "legit-shop-01.example": {
+      "label": "benign-0265",
+      "type": "domain"
+    },
+    "merchant-001@fakepay": {
+      "label": "benign-0266",
+      "type": "upi"
+    },
+    "cloudshop-vendor-001.example": {
+      "label": "benign-0267",
+      "type": "domain"
+    },
+    "merchant-002@fakepay": {
+      "label": "benign-0268",
+      "type": "upi"
+    },
+    "cloudshop-vendor-002.example": {
+      "label": "benign-0269",
+      "type": "domain"
+    },
+    "merchant-003@fakepay": {
+      "label": "benign-0270",
+      "type": "upi"
+    },
+    "cloudshop-vendor-003.example": {
+      "label": "benign-0271",
+      "type": "domain"
+    },
+    "merchant-004@fakepay": {
+      "label": "benign-0272",
+      "type": "upi"
+    },
+    "cloudshop-vendor-004.example": {
+      "label": "benign-0273",
+      "type": "domain"
+    },
+    "merchant-005@fakepay": {
+      "label": "benign-0274",
+      "type": "upi"
+    },
+    "cloudshop-vendor-005.example": {
+      "label": "benign-0275",
+      "type": "domain"
+    },
+    "merchant-006@fakepay": {
+      "label": "benign-0276",
+      "type": "upi"
+    },
+    "cloudshop-vendor-006.example": {
+      "label": "benign-0277",
+      "type": "domain"
+    },
+    "merchant-007@fakepay": {
+      "label": "benign-0278",
+      "type": "upi"
+    },
+    "cloudshop-vendor-007.example": {
+      "label": "benign-0279",
+      "type": "domain"
+    },
+    "merchant-008@fakepay": {
+      "label": "benign-0280",
+      "type": "upi"
+    },
+    "cloudshop-vendor-008.example": {
+      "label": "benign-0281",
+      "type": "domain"
+    },
+    "merchant-009@fakepay": {
+      "label": "benign-0282",
+      "type": "upi"
+    },
+    "cloudshop-vendor-009.example": {
+      "label": "benign-0283",
+      "type": "domain"
+    },
+    "merchant-010@fakepay": {
+      "label": "benign-0284",
+      "type": "upi"
+    },
+    "cloudshop-vendor-010.example": {
+      "label": "benign-0285",
+      "type": "domain"
+    },
+    "merchant-011@fakepay": {
+      "label": "benign-0286",
+      "type": "upi"
+    },
+    "cloudshop-vendor-011.example": {
+      "label": "benign-0287",
+      "type": "domain"
+    },
+    "merchant-012@fakepay": {
+      "label": "benign-0288",
+      "type": "upi"
+    },
+    "cloudshop-vendor-012.example": {
+      "label": "benign-0289",
+      "type": "domain"
+    },
+    "merchant-013@fakepay": {
+      "label": "benign-0290",
+      "type": "upi"
+    },
+    "cloudshop-vendor-013.example": {
+      "label": "benign-0291",
+      "type": "domain"
+    },
+    "merchant-014@fakepay": {
+      "label": "benign-0292",
+      "type": "upi"
+    },
+    "cloudshop-vendor-014.example": {
+      "label": "benign-0293",
+      "type": "domain"
+    },
+    "merchant-015@fakepay": {
+      "label": "benign-0294",
+      "type": "upi"
+    },
+    "cloudshop-vendor-015.example": {
+      "label": "benign-0295",
+      "type": "domain"
+    },
+    "merchant-016@fakepay": {
+      "label": "benign-0296",
+      "type": "upi"
+    },
+    "cloudshop-vendor-016.example": {
+      "label": "benign-0297",
+      "type": "domain"
+    },
+    "merchant-017@fakepay": {
+      "label": "benign-0298",
+      "type": "upi"
+    },
+    "cloudshop-vendor-017.example": {
+      "label": "benign-0299",
+      "type": "domain"
+    },
+    "merchant-018@fakepay": {
+      "label": "benign-0300",
+      "type": "upi"
+    },
+    "cloudshop-vendor-018.example": {
+      "label": "benign-0301",
+      "type": "domain"
+    },
+    "merchant-019@fakepay": {
+      "label": "benign-0302",
+      "type": "upi"
+    },
+    "cloudshop-vendor-019.example": {
+      "label": "benign-0303",
+      "type": "domain"
+    },
+    "merchant-020@fakepay": {
+      "label": "benign-0304",
+      "type": "upi"
+    },
+    "cloudshop-vendor-020.example": {
+      "label": "benign-0305",
+      "type": "domain"
+    },
+    "merchant-021@fakepay": {
+      "label": "benign-0306",
+      "type": "upi"
+    },
+    "cloudshop-vendor-021.example": {
+      "label": "benign-0307",
+      "type": "domain"
+    },
+    "merchant-022@fakepay": {
+      "label": "benign-0308",
+      "type": "upi"
+    },
+    "cloudshop-vendor-022.example": {
+      "label": "benign-0309",
+      "type": "domain"
+    },
+    "merchant-023@fakepay": {
+      "label": "benign-0310",
+      "type": "upi"
+    },
+    "cloudshop-vendor-023.example": {
+      "label": "benign-0311",
+      "type": "domain"
+    },
+    "merchant-024@fakepay": {
+      "label": "benign-0312",
+      "type": "upi"
+    },
+    "cloudshop-vendor-024.example": {
+      "label": "benign-0313",
+      "type": "domain"
+    },
+    "merchant-025@fakepay": {
+      "label": "benign-0314",
+      "type": "upi"
+    },
+    "cloudshop-vendor-025.example": {
+      "label": "benign-0315",
+      "type": "domain"
+    },
+    "merchant-026@fakepay": {
+      "label": "benign-0316",
+      "type": "upi"
+    },
+    "cloudshop-vendor-026.example": {
+      "label": "benign-0317",
+      "type": "domain"
+    },
+    "merchant-027@fakepay": {
+      "label": "benign-0318",
+      "type": "upi"
+    },
+    "cloudshop-vendor-027.example": {
+      "label": "benign-0319",
+      "type": "domain"
+    },
+    "merchant-028@fakepay": {
+      "label": "benign-0320",
+      "type": "upi"
+    },
+    "cloudshop-vendor-028.example": {
+      "label": "benign-0321",
+      "type": "domain"
+    },
+    "merchant-029@fakepay": {
+      "label": "benign-0322",
+      "type": "upi"
+    },
+    "cloudshop-vendor-029.example": {
+      "label": "benign-0323",
+      "type": "domain"
+    },
+    "merchant-030@fakepay": {
+      "label": "benign-0324",
+      "type": "upi"
+    },
+    "cloudshop-vendor-030.example": {
+      "label": "benign-0325",
+      "type": "domain"
+    },
+    "merchant-031@fakepay": {
+      "label": "benign-0326",
+      "type": "upi"
+    },
+    "cloudshop-vendor-031.example": {
+      "label": "benign-0327",
+      "type": "domain"
+    },
+    "merchant-032@fakepay": {
+      "label": "benign-0328",
+      "type": "upi"
+    },
+    "cloudshop-vendor-032.example": {
+      "label": "benign-0329",
+      "type": "domain"
+    },
+    "merchant-033@fakepay": {
+      "label": "benign-0330",
+      "type": "upi"
+    },
+    "cloudshop-vendor-033.example": {
+      "label": "benign-0331",
+      "type": "domain"
+    },
+    "merchant-034@fakepay": {
+      "label": "benign-0332",
+      "type": "upi"
+    },
+    "cloudshop-vendor-034.example": {
+      "label": "benign-0333",
+      "type": "domain"
+    },
+    "merchant-035@fakepay": {
+      "label": "benign-0334",
+      "type": "upi"
+    },
+    "cloudshop-vendor-035.example": {
+      "label": "benign-0335",
+      "type": "domain"
+    },
+    "merchant-036@fakepay": {
+      "label": "benign-0336",
+      "type": "upi"
+    },
+    "cloudshop-vendor-036.example": {
+      "label": "benign-0337",
+      "type": "domain"
+    },
+    "merchant-037@fakepay": {
+      "label": "benign-0338",
+      "type": "upi"
+    },
+    "cloudshop-vendor-037.example": {
+      "label": "benign-0339",
+      "type": "domain"
+    },
+    "merchant-038@fakepay": {
+      "label": "benign-0340",
+      "type": "upi"
+    },
+    "cloudshop-vendor-038.example": {
+      "label": "benign-0341",
+      "type": "domain"
+    },
+    "merchant-039@fakepay": {
+      "label": "benign-0342",
+      "type": "upi"
+    },
+    "cloudshop-vendor-039.example": {
+      "label": "benign-0343",
+      "type": "domain"
+    },
+    "merchant-040@fakepay": {
+      "label": "benign-0344",
+      "type": "upi"
+    },
+    "cloudshop-vendor-040.example": {
+      "label": "benign-0345",
+      "type": "domain"
+    },
+    "merchant-041@fakepay": {
+      "label": "benign-0346",
+      "type": "upi"
+    },
+    "cloudshop-vendor-041.example": {
+      "label": "benign-0347",
+      "type": "domain"
+    },
+    "merchant-042@fakepay": {
+      "label": "benign-0348",
+      "type": "upi"
+    },
+    "cloudshop-vendor-042.example": {
+      "label": "benign-0349",
+      "type": "domain"
+    },
+    "merchant-043@fakepay": {
+      "label": "benign-0350",
+      "type": "upi"
+    },
+    "cloudshop-vendor-043.example": {
+      "label": "benign-0351",
+      "type": "domain"
+    },
+    "merchant-044@fakepay": {
+      "label": "benign-0352",
+      "type": "upi"
+    },
+    "cloudshop-vendor-044.example": {
+      "label": "benign-0353",
+      "type": "domain"
+    },
+    "merchant-045@fakepay": {
+      "label": "benign-0354",
+      "type": "upi"
+    },
+    "cloudshop-vendor-045.example": {
+      "label": "benign-0355",
+      "type": "domain"
+    },
+    "merchant-046@fakepay": {
+      "label": "benign-0356",
+      "type": "upi"
+    },
+    "cloudshop-vendor-046.example": {
+      "label": "benign-0357",
+      "type": "domain"
+    },
+    "merchant-047@fakepay": {
+      "label": "benign-0358",
+      "type": "upi"
+    },
+    "cloudshop-vendor-047.example": {
+      "label": "benign-0359",
+      "type": "domain"
+    },
+    "merchant-048@fakepay": {
+      "label": "benign-0360",
+      "type": "upi"
+    },
+    "cloudshop-vendor-048.example": {
+      "label": "benign-0361",
+      "type": "domain"
+    },
+    "merchant-049@fakepay": {
+      "label": "benign-0362",
+      "type": "upi"
+    },
+    "cloudshop-vendor-049.example": {
+      "label": "benign-0363",
+      "type": "domain"
+    },
+    "merchant-050@fakepay": {
+      "label": "benign-0364",
+      "type": "upi"
+    },
+    "cloudshop-vendor-050.example": {
+      "label": "benign-0365",
+      "type": "domain"
+    },
+    "merchant-051@fakepay": {
+      "label": "benign-0366",
+      "type": "upi"
+    },
+    "cloudshop-vendor-051.example": {
+      "label": "benign-0367",
+      "type": "domain"
+    },
+    "merchant-052@fakepay": {
+      "label": "benign-0368",
+      "type": "upi"
+    },
+    "cloudshop-vendor-052.example": {
+      "label": "benign-0369",
+      "type": "domain"
+    },
+    "merchant-053@fakepay": {
+      "label": "benign-0370",
+      "type": "upi"
+    },
+    "cloudshop-vendor-053.example": {
+      "label": "benign-0371",
+      "type": "domain"
+    },
+    "merchant-054@fakepay": {
+      "label": "benign-0372",
+      "type": "upi"
+    },
+    "cloudshop-vendor-054.example": {
+      "label": "benign-0373",
+      "type": "domain"
+    },
+    "merchant-055@fakepay": {
+      "label": "benign-0374",
+      "type": "upi"
+    },
+    "cloudshop-vendor-055.example": {
+      "label": "benign-0375",
+      "type": "domain"
+    },
+    "merchant-056@fakepay": {
+      "label": "benign-0376",
+      "type": "upi"
+    },
+    "cloudshop-vendor-056.example": {
+      "label": "benign-0377",
+      "type": "domain"
+    },
+    "merchant-057@fakepay": {
+      "label": "benign-0378",
+      "type": "upi"
+    },
+    "cloudshop-vendor-057.example": {
+      "label": "benign-0379",
+      "type": "domain"
+    },
+    "merchant-058@fakepay": {
+      "label": "benign-0380",
+      "type": "upi"
+    },
+    "cloudshop-vendor-058.example": {
+      "label": "benign-0381",
+      "type": "domain"
+    },
+    "merchant-059@fakepay": {
+      "label": "benign-0382",
+      "type": "upi"
+    },
+    "cloudshop-vendor-059.example": {
+      "label": "benign-0383",
+      "type": "domain"
+    },
+    "merchant-060@fakepay": {
+      "label": "benign-0384",
+      "type": "upi"
+    },
+    "cloudshop-vendor-060.example": {
+      "label": "benign-0385",
+      "type": "domain"
+    },
+    "merchant-061@fakepay": {
+      "label": "benign-0386",
+      "type": "upi"
+    },
+    "cloudshop-vendor-061.example": {
+      "label": "benign-0387",
+      "type": "domain"
+    },
+    "merchant-062@fakepay": {
+      "label": "benign-0388",
+      "type": "upi"
+    },
+    "cloudshop-vendor-062.example": {
+      "label": "benign-0389",
+      "type": "domain"
+    },
+    "merchant-063@fakepay": {
+      "label": "benign-0390",
+      "type": "upi"
+    },
+    "cloudshop-vendor-063.example": {
+      "label": "benign-0391",
+      "type": "domain"
+    },
+    "merchant-064@fakepay": {
+      "label": "benign-0392",
+      "type": "upi"
+    },
+    "cloudshop-vendor-064.example": {
+      "label": "benign-0393",
+      "type": "domain"
+    },
+    "merchant-065@fakepay": {
+      "label": "benign-0394",
+      "type": "upi"
+    },
+    "cloudshop-vendor-065.example": {
+      "label": "benign-0395",
+      "type": "domain"
+    },
+    "merchant-066@fakepay": {
+      "label": "benign-0396",
+      "type": "upi"
+    },
+    "cloudshop-vendor-066.example": {
+      "label": "benign-0397",
+      "type": "domain"
+    },
+    "merchant-067@fakepay": {
+      "label": "benign-0398",
+      "type": "upi"
+    },
+    "cloudshop-vendor-067.example": {
+      "label": "benign-0399",
+      "type": "domain"
+    },
+    "merchant-068@fakepay": {
+      "label": "benign-0400",
+      "type": "upi"
+    },
+    "cloudshop-vendor-068.example": {
+      "label": "benign-0401",
+      "type": "domain"
+    },
+    "merchant-069@fakepay": {
+      "label": "benign-0402",
+      "type": "upi"
+    },
+    "cloudshop-vendor-069.example": {
+      "label": "benign-0403",
+      "type": "domain"
+    },
+    "merchant-070@fakepay": {
+      "label": "benign-0404",
+      "type": "upi"
+    },
+    "cloudshop-vendor-070.example": {
+      "label": "benign-0405",
+      "type": "domain"
+    },
+    "merchant-071@fakepay": {
+      "label": "benign-0406",
+      "type": "upi"
+    },
+    "cloudshop-vendor-071.example": {
+      "label": "benign-0407",
+      "type": "domain"
+    },
+    "merchant-072@fakepay": {
+      "label": "benign-0408",
+      "type": "upi"
+    },
+    "cloudshop-vendor-072.example": {
+      "label": "benign-0409",
+      "type": "domain"
+    },
+    "merchant-073@fakepay": {
+      "label": "benign-0410",
+      "type": "upi"
+    },
+    "cloudshop-vendor-073.example": {
+      "label": "benign-0411",
+      "type": "domain"
+    },
+    "merchant-074@fakepay": {
+      "label": "benign-0412",
+      "type": "upi"
+    },
+    "cloudshop-vendor-074.example": {
+      "label": "benign-0413",
+      "type": "domain"
+    },
+    "merchant-075@fakepay": {
+      "label": "benign-0414",
+      "type": "upi"
+    },
+    "cloudshop-vendor-075.example": {
+      "label": "benign-0415",
+      "type": "domain"
+    },
+    "merchant-076@fakepay": {
+      "label": "benign-0416",
+      "type": "upi"
+    },
+    "cloudshop-vendor-076.example": {
+      "label": "benign-0417",
+      "type": "domain"
+    },
+    "merchant-077@fakepay": {
+      "label": "benign-0418",
+      "type": "upi"
+    },
+    "cloudshop-vendor-077.example": {
+      "label": "benign-0419",
+      "type": "domain"
+    },
+    "merchant-078@fakepay": {
+      "label": "benign-0420",
+      "type": "upi"
+    },
+    "cloudshop-vendor-078.example": {
+      "label": "benign-0421",
+      "type": "domain"
+    },
+    "merchant-079@fakepay": {
+      "label": "benign-0422",
+      "type": "upi"
+    },
+    "cloudshop-vendor-079.example": {
+      "label": "benign-0423",
+      "type": "domain"
+    },
+    "merchant-080@fakepay": {
+      "label": "benign-0424",
+      "type": "upi"
+    },
+    "cloudshop-vendor-080.example": {
+      "label": "benign-0425",
+      "type": "domain"
+    },
+    "promo-banner-test.example": {
+      "label": "benign-0426",
+      "type": "domain"
+    },
+    "echallan-gov-verify-lookalike.example": {
+      "label": "benign-0427",
+      "type": "domain"
+    },
+    "+91-00000-80001": {
+      "label": "benign-0428",
+      "type": "phone"
+    },
+    "+91-00000-80002": {
+      "label": "benign-0429",
+      "type": "phone"
+    },
+    "+91-00000-80003": {
+      "label": "benign-0430",
+      "type": "phone"
+    },
+    "+91-00000-80004": {
+      "label": "benign-0431",
+      "type": "phone"
+    },
+    "+91-00000-80005": {
+      "label": "benign-0432",
+      "type": "phone"
+    },
+    "+91-00000-80006": {
+      "label": "benign-0433",
+      "type": "phone"
+    },
+    "+91-00000-80007": {
+      "label": "benign-0434",
+      "type": "phone"
+    },
+    "+91-00000-80008": {
+      "label": "benign-0435",
+      "type": "phone"
+    },
+    "+91-00000-80009": {
+      "label": "benign-0436",
+      "type": "phone"
+    },
+    "+91-00000-80010": {
+      "label": "benign-0437",
+      "type": "phone"
+    },
+    "+91-00000-80011": {
+      "label": "benign-0438",
+      "type": "phone"
+    },
+    "+91-00000-80012": {
+      "label": "benign-0439",
+      "type": "phone"
+    },
+    "+91-00000-80013": {
+      "label": "benign-0440",
+      "type": "phone"
+    },
+    "+91-00000-80014": {
+      "label": "benign-0441",
+      "type": "phone"
+    },
+    "+91-00000-80015": {
+      "label": "benign-0442",
+      "type": "phone"
+    },
+    "+91-00000-80016": {
+      "label": "benign-0443",
+      "type": "phone"
+    },
+    "+91-00000-80017": {
+      "label": "benign-0444",
+      "type": "phone"
+    },
+    "+91-00000-80018": {
+      "label": "benign-0445",
+      "type": "phone"
+    },
+    "+91-00000-80019": {
+      "label": "benign-0446",
+      "type": "phone"
+    },
+    "+91-00000-80020": {
+      "label": "benign-0447",
+      "type": "phone"
+    },
+    "+91-00000-80021": {
+      "label": "benign-0448",
+      "type": "phone"
+    },
+    "+91-00000-80022": {
+      "label": "benign-0449",
+      "type": "phone"
+    },
+    "+91-00000-80023": {
+      "label": "benign-0450",
+      "type": "phone"
+    },
+    "+91-00000-80024": {
+      "label": "benign-0451",
+      "type": "phone"
+    },
+    "+91-00000-80025": {
+      "label": "benign-0452",
+      "type": "phone"
+    },
+    "+91-00000-80026": {
+      "label": "benign-0453",
+      "type": "phone"
+    },
+    "+91-00000-80027": {
+      "label": "benign-0454",
+      "type": "phone"
+    },
+    "+91-00000-80028": {
+      "label": "benign-0455",
+      "type": "phone"
+    },
+    "+91-00000-80029": {
+      "label": "benign-0456",
+      "type": "phone"
+    },
+    "+91-00000-80030": {
+      "label": "benign-0457",
+      "type": "phone"
+    }
+  }
+}
