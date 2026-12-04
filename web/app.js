@@ -703,7 +703,7 @@ function renderPivotGraph(data) {
           group: "nodes",
           data: {
             id: hid,
-            shortLabel: `${shortLabel(hub.id)} (not expanded)`,
+            shortLabel: `${shortLabel(hub.id)} [not expanded]`,
             type: "hub",
             shape: TYPE_SHAPES.hub,
             icon: TYPE_ICONS.hub,
@@ -771,8 +771,10 @@ async function load600NodeWorld() {
   const resp = await fetch("/api/world-graph?limit=600");
   const w = await resp.json();
   const elements = [];
+  const campRingMap = { "CAMP-01": 0, "CAMP-02": 1, "CAMP-03": 2, "CAMP-04": 3, "CAMP-05": 4 };
   for (const n of w.nodes) {
     const camp = n.campaign && n.campaign.startsWith("CAMP-") ? n.campaign : "Unattributed";
+    const ring = camp in campRingMap ? campRingMap[camp] : 5;
     elements.push({
       group: "nodes",
       data: {
@@ -784,7 +786,7 @@ async function load600NodeWorld() {
         campaign: camp,
         confidence: 1,
         band: "World",
-        hop: camp === "Unattributed" ? 4 : 1,
+        hop: ring,
         degree: n.degree,
         color: nodeColor(camp, camp === "Unattributed", false),
         size: boundSizeByDegree(n.degree, false, false, false),
@@ -1419,7 +1421,7 @@ function buildAblationSvg(ablation, fullF1) {
 
 function buildHeldOutSvg(heldOut) {
   const seeds = heldOut.per_seed || [];
-  const W = 460, rowH = 24, padL = 90, padR = 54, padT = 10;
+  const W = 540, rowH = 24, padL = 74, padR = 96, padT = 8;
   const H = padT + seeds.length * rowH + 8;
   const barMax = W - padL - padR;
   const svg = svgEl("svg", { className: "svg-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Held-out seeds Campaign F1" });
@@ -1468,14 +1470,41 @@ async function loadScoresPanel(includeHeldOut = false) {
 
   if (s.held_out && s.held_out.per_seed) {
     const h = s.held_out;
-    container.appendChild(el("div", { className: "card" }, [
+    const heldCard = el("div", { className: "card" }, [
       el("h4", { textContent: `Held-Out 5 Seeds (Frozen Weights): Mean Campaign F1 = ${h.mean_campaign_f1} (Worst = ${h.worst_campaign_f1})` }),
       el("p", { className: "muted", textContent: `Mean Overall F1 = ${h.mean_overall_f1} (Worst = ${h.worst_overall_f1})` }),
       buildHeldOutSvg(h),
-    ]));
-  }
-
-  if (s.errors && s.errors.length) {
+    ]);
+    if (s.errors && s.errors.length) {
+      const errCard = el("div", { className: "card" }, [
+        el("h4", { textContent: `Sample Mis-Grouped Indicators (${s.errors.length} shown)` }),
+      ]);
+      const tbl = el("table", { className: "mini" }, [
+        el("thead", {}, [el("tr", {}, [
+          el("th", { textContent: "Indicator" }),
+          el("th", { textContent: "Gold" }),
+          el("th", { textContent: "Pred" }),
+          el("th", { textContent: "P / R" }),
+          el("th", { textContent: "Why" }),
+        ])]),
+      ]);
+      const tb = el("tbody");
+      for (const er of s.errors.slice(0, 10)) {
+        tb.appendChild(el("tr", {}, [
+          el("td", { className: "mono", textContent: er.indicator }),
+          el("td", { textContent: er.gold_label }),
+          el("td", { textContent: er.pred_label }),
+          el("td", { textContent: `${er.precision_i} / ${er.recall_i}` }),
+          el("td", { textContent: er.why }),
+        ]));
+      }
+      tbl.appendChild(tb);
+      errCard.appendChild(tbl);
+      container.appendChild(el("div", { className: "card-grid" }, [heldCard, errCard]));
+    } else {
+      container.appendChild(heldCard);
+    }
+  } else if (s.errors && s.errors.length) {
     const errCard = el("div", { className: "card" }, [
       el("h4", { textContent: `Sample Mis-Grouped Indicators (${s.errors.length} shown)` }),
     ]);
@@ -1489,7 +1518,7 @@ async function loadScoresPanel(includeHeldOut = false) {
       ])]),
     ]);
     const tb = el("tbody");
-    for (const er of s.errors.slice(0, 12)) {
+    for (const er of s.errors.slice(0, 10)) {
       tb.appendChild(el("tr", {}, [
         el("td", { className: "mono", textContent: er.indicator }),
         el("td", { textContent: er.gold_label }),

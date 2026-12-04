@@ -101,14 +101,14 @@ body {
 
 /* SUMMARY STRIP */
 .summary-strip {
-  display: flex; align-items: center; gap: 14px; padding: 6px 14px;
-  background: #0f172a; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  display: flex; align-items: center; gap: 9px; padding: 5px 14px;
+  background: #0f172a; border-bottom: 1px solid var(--border); flex-wrap: nowrap; overflow: hidden;
 }
-.sum-item { display: flex; align-items: baseline; gap: 5px; }
-.sum-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-.sum-val { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+.sum-item { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.sum-label { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.sum-val { font-size: 0.73rem; font-weight: 600; color: var(--text); max-width: 175px; overflow: hidden; text-overflow: ellipsis; }
 .status-pill {
-  margin-left: auto; font-size: 0.7rem; font-weight: 600; padding: 2px 8px;
+  margin-left: auto; flex-shrink: 0; font-size: 0.67rem; font-weight: 600; padding: 2px 8px; white-space: nowrap;
   border-radius: 999px; background: var(--card); color: var(--muted); border: 1px solid var(--border);
 }
 
@@ -139,15 +139,15 @@ body {
 
 .left-rail {
   background: var(--panel); border-right: 1px solid var(--border);
-  padding: 10px 12px; overflow-y: auto;
+  padding: 8px 11px; overflow-y: auto;
 }
-.rail-section { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-.rail-section:last-child { border-bottom: none; }
+.rail-section { margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.rail-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 2px; }
 .rail-section h3 {
-  margin: 0 0 7px; font-size: 0.71rem; text-transform: uppercase;
+  margin: 0 0 5px; font-size: 0.69rem; text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--muted);
 }
-.chk { display: flex; align-items: center; gap: 6px; font-size: 0.77rem; margin-bottom: 5px; cursor: pointer; }
+.chk { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; margin-bottom: 3px; cursor: pointer; }
 .chk input { accent-color: var(--accent); }
 .campaign-filters { display: flex; flex-direction: column; gap: 3px; }
 
@@ -208,10 +208,14 @@ body {
 }
 .drawer-content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .drawer-header {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
   padding: 9px 12px; border-bottom: 1px solid var(--border);
 }
+.drawer-header-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
 .drawer-header h2 { margin: 0; font-size: 0.86rem; }
+#disrupt-select { width: 100%; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
 
 /* CENTER DASHBOARD PANELS */
