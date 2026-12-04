@@ -1,5 +1,6 @@
 .venv/
 venv/
+.vercel/
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -9,3 +10,5 @@ output/
 *.pdf
 .DS_Store
 Thumbs.db
+
+.vercel
