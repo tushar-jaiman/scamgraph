@@ -21,8 +21,8 @@
     "CAMP-COURIER": "Courier Delivery Scam",
     "CAMP-TASKLOAN": "Task Job & Loan App"
   },
-  "total_unique_indicators": 823,
-  "total_observations": 1849,
+  "total_unique_indicators": 828,
+  "total_observations": 1846,
   "indicators": {
     "echallan-pay01@fakepay": {
       "label": "CAMP-CHALLAN",
@@ -2399,6 +2399,18 @@
     "+91-00000-80030": {
       "label": "benign-0457",
       "type": "phone"
+    },
+    "bluewave-media-01.example": {
+      "label": "benign-0458",
+      "type": "domain"
+    },
+    "bluewave-media-02.example": {
+      "label": "benign-0459",
+      "type": "domain"
+    },
+    "bluewave-media-03.example": {
+      "label": "benign-0460",
+      "type": "domain"
     }
   }
 }

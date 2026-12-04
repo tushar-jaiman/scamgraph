@@ -56,7 +56,7 @@ def build_world(seed: int = 42) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         droppable: bool = False,
     ) -> None:
         nonlocal obs_counter
-        if droppable and rng.random() < 0.12:
+        if droppable and rng.random() < 0.14:
             return
         obs_counter += 1
         observations.append(
@@ -234,11 +234,11 @@ def build_world(seed: int = 42) -> tuple[list[dict[str, Any]], dict[str, Any]]:
             # Explicit 4-hop chain across waves where wave 1 domain 0 and wave 3 domain last share nothing directly:
             # dom[0] -> cert[0] -> dom[8] -> phone[1] -> dom[15] -> upi[0] -> dom[19] -> cert[1] -> dom[21]
             if idx <= 9:
-                add_obs("domain", dom, "presents_cert", "tls_cert", c2_certs[0], w_start, w_end, "cert_transparency")
+                add_obs("domain", dom, "presents_cert", "tls_cert", c2_certs[0], w_start, w_end, "cert_transparency", droppable=(idx in (3, 6)))
             elif idx <= 16:
-                add_obs("domain", dom, "lists_phone", "phone", c2_phones[1], w_start, w_end, "url_scanner")
+                add_obs("domain", dom, "lists_phone", "phone", c2_phones[1], w_start, w_end, "url_scanner", droppable=(idx in (11, 13, 14)))
             else:
-                add_obs("domain", dom, "presents_cert", "tls_cert", c2_certs[1], w_start, w_end, "cert_transparency")
+                add_obs("domain", dom, "presents_cert", "tls_cert", c2_certs[1], w_start, w_end, "cert_transparency", droppable=(idx in (18, 20)))
 
             if idx in (9, 10):
                 add_obs("domain", dom, "lists_phone", "phone", c2_phones[1], w_start, w_end, "url_scanner")
@@ -247,7 +247,7 @@ def build_world(seed: int = 42) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
             # Additional links (droppable for ~10% missingness); keep dom[0] & dom[21] disjoint directly
             if idx not in (1, 22):
-                add_obs("domain", dom, "lists_phone", "phone", c2_phones[idx % len(c2_phones)], w_start, w_end, "url_scanner", droppable=(idx not in (9, 10, 16)))
+                add_obs("domain", dom, "lists_phone", "phone", c2_phones[idx % len(c2_phones)], w_start, w_end, "url_scanner", droppable=True)
             elif idx == 1:
                 add_obs("domain", dom, "lists_phone", "phone", c2_phones[0], w_start, w_end, "url_scanner")
             add_obs("domain", dom, "resolves_to", "ip", c2_ips[w_idx - 1], w_start, w_end, "passive_dns", droppable=True)
@@ -299,14 +299,14 @@ def build_world(seed: int = 42) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         add_obs("domain", dom, "registered_with", "registrar", popular_registrar, w_start, w_end, "whois_archive", droppable=True)
 
         if i <= 4:
-            add_obs("domain", dom, "lists_phone", "phone", c3_phones[0], w_start, w_end, "url_scanner")
+            add_obs("domain", dom, "lists_phone", "phone", c3_phones[0], w_start, w_end, "url_scanner", droppable=(i in (2, 3, 4)))
         elif i <= 8:
-            add_obs("domain", dom, "lists_phone", "phone", c3_phones[1], w_start, w_end, "url_scanner")
+            add_obs("domain", dom, "lists_phone", "phone", c3_phones[1], w_start, w_end, "url_scanner", droppable=(i in (5, 6, 7, 8)))
             add_obs("domain", dom, "presents_cert", "tls_cert", c3_certs[0], w_start, w_end, "cert_transparency", droppable=True)
         elif i <= 11:
-            add_obs("domain", dom, "promotes_channel", "channel", c3_channels[1 if i == 9 else 2], w_start, w_end, "url_scanner")
+            add_obs("domain", dom, "promotes_channel", "channel", c3_channels[1 if i == 9 else 2], w_start, w_end, "url_scanner", droppable=(i != 9))
         else:
-            add_obs("domain", dom, "lists_phone", "phone", c3_phones[4], w_start, w_end, "url_scanner")
+            add_obs("domain", dom, "lists_phone", "phone", c3_phones[4], w_start, w_end, "url_scanner", droppable=(i in (12, 13)))
 
     # Phone -> Channel -> UPI -> Channel -> Phone backbone chain
     add_obs("phone", c3_phones[0], "linked_channel", "channel", c3_channels[0], "2026-02-01", "2026-02-20", "messaging_intel")
@@ -348,9 +348,9 @@ def build_world(seed: int = 42) -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
     for i, dom in enumerate(c4_domains):
         w_start, w_end = ("2026-02-15", "2026-03-30")
-        add_obs("domain", dom, "presents_cert", "tls_cert", c4_cert, w_start, w_end, "cert_transparency")
+        add_obs("domain", dom, "presents_cert", "tls_cert", c4_cert, w_start, w_end, "cert_transparency", droppable=(i >= 2))
         add_obs("domain", dom, "resolves_to", "ip", c4_ip, w_start, w_end, "passive_dns", droppable=True)
-        add_obs("domain", dom, "promotes_channel", "channel", c4_channels[i % 4], w_start, w_end, "url_scanner")
+        add_obs("domain", dom, "promotes_channel", "channel", c4_channels[i % 4], w_start, w_end, "url_scanner", droppable=(i >= 2))
         add_obs("domain", dom, "uses_upi", "upi", c4_upis[i % len(c4_upis)], w_start, w_end, "payment_telemetry", droppable=True)
 
     # Dense channel -> phone / upi mesh across 12 channels
@@ -444,6 +444,15 @@ def build_world(seed: int = 42) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         next_benign("phone", b_phone)
         b_dom = f"legit-shared-{i:03d}.example"
         add_obs("domain", b_dom, "lists_phone", "phone", b_phone, "2026-01-15", "2026-06-15", "url_scanner")
+
+    # Realistic noise: 3 legitimate sister domains of an agency sharing one custom TLS cert
+    # (tests honest limitation: structurally indistinguishable from a small cluster)
+    agency_cert = _syn_hash("cert-fp", f"bluewave-agency-{seed}")
+    for i in range(1, 4):
+        adom = f"bluewave-media-{i:02d}.example"
+        next_benign("domain", adom)
+        add_obs("domain", adom, "presents_cert", "tls_cert", agency_cert, "2026-02-01", "2026-06-01", "cert_transparency")
+        add_obs("domain", adom, "resolves_to", "ip", ip_pool_3[220], "2026-02-01", "2026-06-01", "passive_dns")
 
     # Collect world statistics
     all_nodes: set[tuple[str, str]] = set()
