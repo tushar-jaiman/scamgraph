@@ -317,7 +317,24 @@ def api_disrupt(campaign_id: str) -> dict[str, Any]:
     )
     if camp is None:
         raise HTTPException(status_code=404, detail=f"Campaign {campaign_id!r} not found")
-    return plan_disruption(state.index, camp, max_targets=3)
+    res = plan_disruption(state.index, camp, max_targets=3)
+    # Read-only UI field: exact node IDs affected by the ranked targets
+    members = set(camp.get("all_members", []))
+    affected_nodes: set[str] = set()
+    for act in res.get("actions", []):
+        t = act["target"]
+        affected_nodes.add(t)
+        if act["type"] in {"upi", "phone", "channel"} and t in state.index.graph:
+            for nbr in state.index.graph.neighbors(t):
+                if nbr in members and state.index.graph[t][nbr]["weight"] >= 0.55:
+                    affected_nodes.add(nbr)
+        else:
+            for m in state.index.attr_nodes.get((act["type"], t), set()):
+                if m in members:
+                    affected_nodes.add(m)
+    res["affected_indicators"] = sorted(affected_nodes)
+    res["seed_hint"] = (camp.get("members", {}).get("domain", [None])[0]) or camp["all_members"][0]
+    return res
 
 
 @app.get("/api/casefile/{target}.json")

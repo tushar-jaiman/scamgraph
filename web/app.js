@@ -35,7 +35,7 @@ const TYPE_ICONS = {
   hub: makeSvgIcon('<rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/>'),
 };
 
-// Safe DOM helper (never uses innerHTML)
+// Safe DOM helper (never uses raw HTML string injection)
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
   if (attrs) {
@@ -1050,6 +1050,16 @@ function switchTab(tabName) {
     appState.cy.resize();
     appState.cy.fit(undefined, 28);
   }
+  if (tabName === "disrupt" && appState.campaigns.length) {
+    const sel = document.getElementById("disrupt-select");
+    if (sel.value) loadDisruption(sel.value);
+  } else if (tabName !== "disrupt" && appState.disruptDimActive) {
+    appState.disruptDimActive = false;
+    if (appState.cy) appState.cy.elements().removeClass("dimmed path-hi replay-hi");
+  }
+  if (tabName === "scores" && document.getElementById("panel-scores").childElementCount === 0) {
+    loadScoresPanel(false);
+  }
 }
 
 function buildCampaignFilters(campaigns) {
@@ -1072,6 +1082,13 @@ async function refreshHealthAndCampaigns() {
   appState.campaigns = cData.campaigns || [];
   document.getElementById("status-pill").textContent = `${h.observations} obs · ${h.indicators} nodes · ${h.campaigns} clusters`;
   buildCampaignFilters(appState.campaigns);
+  renderCampaignsPanel(appState.campaigns, cData.unattributed_count || 0);
+
+  const dSel = document.getElementById("disrupt-select");
+  clearNode(dSel);
+  for (const c of appState.campaigns) {
+    dSel.appendChild(el("option", { value: c.campaign_id, textContent: `${c.campaign_id} — ${c.name}` }));
+  }
 }
 
 // Stage 2: Investigator Replay ("Rule-based explainer") & Why Not Linked
@@ -1127,6 +1144,481 @@ function buildReplaySteps(data) {
     });
   }
   appState.replaySteps = steps;
+}
+
+// SVG element builder for hand-drawn charts (labels, values, tooltips)
+function svgEl(tag, attrs, children) {
+  const node = document.createElementNS(SVG_NS, tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
+  }
+  if (children !== undefined && children !== null) {
+    const arr = Array.isArray(children) ? children : [children];
+    for (const ch of arr) {
+      if (ch === undefined || ch === null) continue;
+      if (typeof ch === "string" || typeof ch === "number") {
+        node.appendChild(document.createTextNode(String(ch)));
+      } else {
+        node.appendChild(ch);
+      }
+    }
+  }
+  return node;
+}
+
+function buildWavesTimelineSvg(waves, accentColor) {
+  if (!waves || !waves.length) return el("p", { className: "muted", textContent: "Single-wave or undated cluster." });
+  const parseD = (iso) => new Date(iso + "T00:00:00Z").getTime();
+  const minT = Math.min(...waves.map((w) => parseD(w.first_seen)));
+  const maxT = Math.max(...waves.map((w) => parseD(w.last_seen)));
+  const span = Math.max(1, maxT - minT);
+
+  const W = 440, rowH = 26, padL = 64, padR = 54, padT = 18;
+  const H = padT + waves.length * rowH + 22;
+  const plotW = W - padL - padR;
+
+  const svg = svgEl("svg", { className: "svg-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Domain rotation waves timeline" });
+  svg.appendChild(svgEl("line", { x1: padL, y1: padT - 4, x2: W - padR, y2: padT - 4, stroke: "#334155", "stroke-width": 1 }));
+
+  waves.forEach((w, idx) => {
+    const y = padT + idx * rowH;
+    const x1 = padL + ((parseD(w.first_seen) - minT) / span) * plotW;
+    const x2 = padL + ((parseD(w.last_seen) - minT) / span) * plotW;
+    const barW = Math.max(10, x2 - x1);
+
+    svg.appendChild(svgEl("text", { x: 4, y: y + 13, fill: "#94a3b8", "font-size": 10 }, `Wave ${w.wave}`));
+    const rect = svgEl("rect", {
+      x: x1.toFixed(1), y: y + 3, width: barW.toFixed(1), height: 14, rx: 4, fill: accentColor, opacity: 0.88,
+    }, [svgEl("title", {}, `Wave ${w.wave}: ${w.first_seen} to ${w.last_seen} (${w.count} indicators)`)]);
+    svg.appendChild(rect);
+    svg.appendChild(svgEl("text", { x: (x1 + barW + 5).toFixed(1), y: y + 13, fill: "#f1f5f9", "font-size": 10 }, `${w.count}`));
+  });
+
+  const minLabel = waves[0].first_seen;
+  const maxLabel = waves[waves.length - 1].last_seen;
+  const axisY = padT + waves.length * rowH + 12;
+  svg.appendChild(svgEl("text", { x: padL, y: axisY, fill: "#94a3b8", "font-size": 9 }, minLabel));
+  svg.appendChild(svgEl("text", { x: W - padR, y: axisY, fill: "#94a3b8", "font-size": 9, "text-anchor": "end" }, maxLabel));
+  return svg;
+}
+
+function renderCampaignsPanel(campaigns, unattributedCount) {
+  const container = document.getElementById("panel-campaigns");
+  clearNode(container);
+
+  container.appendChild(el("div", { className: "panel-card" }, [
+    el("h2", { textContent: "Unmasked Campaigns" }),
+    el("p", { className: "muted", textContent: `${campaigns.length} campaign cluster(s) detected on >= 0.55 links; ${unattributedCount} tiny/benign indicators labelled Unattributed.` }),
+  ]));
+
+  const grid = el("div", { className: "card-grid" });
+  for (const c of campaigns) {
+    const color = CAMP_COLORS[c.campaign_id] || "#38bdf8";
+    const seedPick = (c.members?.domain && c.members.domain[0]) || c.all_members[0];
+    const card = el("div", { className: "card", style: `border-top: 3px solid ${color};` }, [
+      el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" }, [
+        el("h4", { textContent: `${c.campaign_id}: ${c.name}` }),
+        el("span", { className: "badge badge-probable", textContent: `Cohesion ${c.cohesion_score}` }),
+      ]),
+      el("p", { className: "muted", textContent: `Lure: ${c.lure_type} · ${c.first_seen} → ${c.last_seen}` }),
+      el("p", { style: "font-size:0.79rem;margin:6px 0;", textContent: `Domains: ${c.indicator_counts.domain} · UPIs: ${c.indicator_counts.upi} · Phones: ${c.indicator_counts.phone} · Channels: ${c.indicator_counts.channel}` }),
+      el("div", { style: "margin:6px 0;" }, [
+        el("strong", { className: "muted", textContent: "Rotation Waves Timeline:" }),
+        buildWavesTimelineSvg(c.rotation_waves || [], color),
+      ]),
+      el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;" }, [
+        el("button", { className: "btn btn-primary", textContent: "Investigate Graph", onclick: () => runPivotQuery(seedPick) }),
+        el("button", { className: "btn btn-accent", textContent: "Disrupt", onclick: () => { document.getElementById("disrupt-select").value = c.campaign_id; loadDisruption(c.campaign_id); switchTab("disrupt"); } }),
+        el("button", { className: "btn btn-ghost", textContent: "PDF", onclick: () => window.open(`/api/casefile/${encodeURIComponent(c.campaign_id)}.pdf`) }),
+        el("button", { className: "btn btn-ghost", textContent: "JSON", onclick: () => window.open(`/api/casefile/${encodeURIComponent(c.campaign_id)}.json`) }),
+      ]),
+    ]);
+    grid.appendChild(card);
+  }
+  container.appendChild(grid);
+}
+
+function buildDisruptBarChartSvg(actions, totalCount) {
+  const W = 280, rowH = 34, padL = 6, padR = 38, padT = 8;
+  const H = padT + actions.length * rowH + 8;
+  const barMax = W - padL - padR;
+  const denom = Math.max(1, totalCount);
+
+  const svg = svgEl("svg", { className: "svg-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Ranked disruption targets bar chart" });
+  actions.forEach((a, i) => {
+    const y = padT + i * rowH;
+    const cumW = Math.max(4, (a.cumulative_affected_count / denom) * barMax);
+    const indW = Math.max(4, (a.total_affected_by_target / denom) * barMax);
+
+    svg.appendChild(svgEl("text", { x: padL, y: y + 10, fill: "#f1f5f9", "font-size": 9.5, "font-weight": 600 }, `#${a.rank} ${shortLabel(a.target)}`));
+    svg.appendChild(svgEl("rect", { x: padL, y: y + 14, width: barMax, height: 11, rx: 3, fill: "#0b1120", stroke: "#2b384e" }));
+    svg.appendChild(svgEl("rect", {
+      x: padL, y: y + 14, width: cumW.toFixed(1), height: 11, rx: 3, fill: "#38bdf8", opacity: 0.35,
+    }, [svgEl("title", {}, `Cumulative: ${a.cumulative_affected_count}/${totalCount} (${a.cumulative_pct}%)`)]));
+    svg.appendChild(svgEl("rect", {
+      x: padL, y: y + 14, width: indW.toFixed(1), height: 11, rx: 3, fill: "#009E73",
+    }, [svgEl("title", {}, `${a.target} (${a.type}): directly affects ${a.total_affected_by_target}/${totalCount}`)]));
+    svg.appendChild(svgEl("text", { x: padL + barMax + 4, y: y + 23, fill: "#38bdf8", "font-size": 9.5, "font-weight": 700 }, `${a.cumulative_pct}%`));
+  });
+  return svg;
+}
+
+function applyDisruptDimming() {
+  const cy = appState.cy;
+  const d = appState.lastDisruption;
+  if (!cy || !d) return;
+  if (!appState.disruptDimActive) {
+    cy.elements().removeClass("dimmed replay-hi path-hi");
+    return;
+  }
+  const affected = new Set(d.affected_indicators || []);
+  const targets = new Set((d.actions || []).map((a) => a.target));
+  cy.batch(() => {
+    cy.elements().removeClass("replay-hi path-hi").addClass("dimmed");
+    cy.nodes().forEach((n) => {
+      if (targets.has(n.id())) {
+        n.removeClass("dimmed").addClass("replay-hi");
+      } else if (affected.has(n.id())) {
+        n.removeClass("dimmed").addClass("path-hi");
+      }
+    });
+    cy.edges().forEach((e) => {
+      if (affected.has(e.source().id()) && affected.has(e.target().id())) {
+        e.removeClass("dimmed").addClass("path-hi");
+      }
+    });
+  });
+}
+
+async function loadDisruption(campId) {
+  if (!campId) return;
+  const body = document.getElementById("disrupt-body");
+  clearNode(body);
+  body.appendChild(el("div", { className: "empty-box", textContent: `Simulating disruption for ${campId}...` }));
+
+  const resp = await fetch(`/api/disrupt/${encodeURIComponent(campId)}`);
+  const d = await resp.json();
+  appState.lastDisruption = d;
+  clearNode(body);
+
+  // Ensure the corresponding campaign is loaded into the center graph if different
+  if (d.seed_hint && appState.lastPivot?.seed_campaign !== campId) {
+    const pResp = await fetch(`/api/pivot?q=${encodeURIComponent(d.seed_hint)}`);
+    const pData = await pResp.json();
+    appState.lastPivot = pData;
+    updateSummaryStrip(pData);
+    renderPivotGraph(pData);
+  }
+
+  const dimChk = el("input", { type: "checkbox" });
+  dimChk.checked = appState.disruptDimActive;
+  dimChk.addEventListener("change", () => {
+    appState.disruptDimActive = dimChk.checked;
+    applyDisruptDimming();
+  });
+
+  body.appendChild(el("div", { className: "card" }, [
+    el("h4", { textContent: d.headline }),
+    el("p", { className: "muted", textContent: d.simulation_disclaimer }),
+    el("label", { className: "chk", style: "margin-top:8px;" }, [dimChk, "Dim unaffected nodes in graph"]),
+  ]));
+
+  if (d.actions && d.actions.length) {
+    body.appendChild(el("div", { className: "card" }, [
+      el("h4", { textContent: "Target Impact (Direct vs Cumulative %)" }),
+      buildDisruptBarChartSvg(d.actions, d.total_count),
+    ]));
+  }
+
+  for (const a of d.actions || []) {
+    body.appendChild(el("div", { className: "card" }, [
+      el("h4", { textContent: `#${a.rank} [${a.type}] ${a.target}` }),
+      el("p", { className: "muted", textContent: `${a.agency} · Urgency: ${a.urgency}` }),
+      el("p", { style: "font-size:0.78rem;margin:4px 0;", textContent: `${a.rationale} (Cumulative: ${a.cumulative_affected_count}/${d.total_count} = ${a.cumulative_pct}%)` }),
+      el("p", { className: "mono muted", textContent: `Evidence: ${(a.evidence_ids || []).slice(0, 6).join(", ")}` }),
+    ]));
+  }
+
+  if (d.excluded_shared_infra && d.excluded_shared_infra.length) {
+    const exCard = el("div", { className: "card" }, [
+      el("h4", { textContent: "Excluded Shared Infrastructure" }),
+    ]);
+    for (const ex of d.excluded_shared_infra.slice(0, 6)) {
+      exCard.appendChild(el("p", { className: "muted", textContent: `${ex.target} (${ex.type}): ${ex.reason}` }));
+    }
+    body.appendChild(exCard);
+  }
+
+  applyDisruptDimming();
+}
+
+function buildScoresBaselineSvg(s) {
+  const m = s.main;
+  const rows = [
+    { name: "ScamGraph (Campaign)", p: m.campaign_precision, r: m.campaign_recall, f1: m.campaign_f1 },
+    { name: "ScamGraph (Overall)", p: m.overall_precision, r: m.overall_recall, f1: m.overall_f1 },
+    { name: "No Rarity/Caps (Camp)", p: s.baselines.no_rarity_or_caps.campaign_precision, r: s.baselines.no_rarity_or_caps.campaign_recall, f1: s.baselines.no_rarity_or_caps.campaign_f1 },
+    { name: "Any Shared Attr (Camp)", p: s.baselines.any_shared_attribute.campaign_precision, r: s.baselines.any_shared_attribute.campaign_recall, f1: s.baselines.any_shared_attribute.campaign_f1 },
+  ];
+  const W = 540, rowH = 38, padL = 152, padR = 40, padT = 22;
+  const H = padT + rows.length * rowH + 14;
+  const barMax = W - padL - padR;
+
+  const svg = svgEl("svg", { className: "svg-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Precision Recall F1 comparison chart" });
+  const legendItems = [
+    ["Precision", "#38bdf8", 0],
+    ["Recall", "#009E73", 80],
+    ["F1", "#E69F00", 150],
+  ];
+  for (const [lbl, clr, dx] of legendItems) {
+    svg.appendChild(svgEl("rect", { x: padL + dx, y: 4, width: 9, height: 9, rx: 2, fill: clr }));
+    svg.appendChild(svgEl("text", { x: padL + dx + 13, y: 12, fill: "#94a3b8", "font-size": 10 }, lbl));
+  }
+
+  rows.forEach((row, idx) => {
+    const y = padT + idx * rowH;
+    svg.appendChild(svgEl("text", { x: 4, y: y + 18, fill: "#f1f5f9", "font-size": 10.5 }, row.name));
+    [
+      { val: row.p, clr: "#38bdf8", dy: 4, name: "Precision" },
+      { val: row.r, clr: "#009E73", dy: 13, name: "Recall" },
+      { val: row.f1, clr: "#E69F00", dy: 22, name: "F1" },
+    ].forEach((mItem) => {
+      const w = Math.max(2, mItem.val * barMax);
+      svg.appendChild(svgEl("rect", {
+        x: padL, y: y + mItem.dy, width: w.toFixed(1), height: 7, rx: 2, fill: mItem.clr,
+      }, [svgEl("title", {}, `${row.name} ${mItem.name}: ${mItem.val.toFixed(4)}`)]));
+      svg.appendChild(svgEl("text", { x: (padL + w + 4).toFixed(1), y: y + mItem.dy + 7, fill: "#94a3b8", "font-size": 8.5 }, mItem.val.toFixed(3)));
+    });
+  });
+  return svg;
+}
+
+function buildAblationSvg(ablation, fullF1) {
+  const entries = [
+    { name: "Full System", f1: fullF1, clr: "#009E73" },
+    ...Object.entries(ablation).map(([k, v]) => ({ name: k, f1: v.campaign_f1, clr: v.campaign_f1 < fullF1 - 0.02 ? "#D55E00" : "#38bdf8" })),
+  ];
+  const W = 500, rowH = 24, padL = 148, padR = 54, padT = 10;
+  const H = padT + entries.length * rowH + 8;
+  const barMax = W - padL - padR;
+
+  const svg = svgEl("svg", { className: "svg-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Family ablation F1 chart" });
+  entries.forEach((e, i) => {
+    const y = padT + i * rowH;
+    const w = Math.max(3, e.f1 * barMax);
+    svg.appendChild(svgEl("text", { x: 4, y: y + 14, fill: "#f1f5f9", "font-size": 10 }, e.name));
+    svg.appendChild(svgEl("rect", {
+      x: padL, y: y + 4, width: w.toFixed(1), height: 12, rx: 3, fill: e.clr,
+    }, [svgEl("title", {}, `${e.name}: Campaign F1 = ${e.f1.toFixed(4)}`)]));
+    svg.appendChild(svgEl("text", { x: (padL + w + 6).toFixed(1), y: y + 14, fill: "#f1f5f9", "font-size": 9.5 }, e.f1.toFixed(4)));
+  });
+  return svg;
+}
+
+function buildHeldOutSvg(heldOut) {
+  const seeds = heldOut.per_seed || [];
+  const W = 460, rowH = 24, padL = 90, padR = 54, padT = 10;
+  const H = padT + seeds.length * rowH + 8;
+  const barMax = W - padL - padR;
+  const svg = svgEl("svg", { className: "svg-chart", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Held-out seeds Campaign F1" });
+  seeds.forEach((s, i) => {
+    const y = padT + i * rowH;
+    const w = Math.max(3, s.campaign_f1 * barMax);
+    svg.appendChild(svgEl("text", { x: 4, y: y + 14, fill: "#f1f5f9", "font-size": 10 }, `Seed ${s.seed}`));
+    svg.appendChild(svgEl("rect", {
+      x: padL, y: y + 4, width: w.toFixed(1), height: 12, rx: 3, fill: "#38bdf8",
+    }, [svgEl("title", {}, `Seed ${s.seed}: Campaign F1=${s.campaign_f1}, Overall F1=${s.overall_f1}, Errors=${s.error_count}`)]));
+    svg.appendChild(svgEl("text", { x: (padL + w + 6).toFixed(1), y: y + 14, fill: "#f1f5f9", "font-size": 9.5 }, `${s.campaign_f1.toFixed(4)} (${s.error_count} err)`));
+  });
+  return svg;
+}
+
+async function loadScoresPanel(includeHeldOut = false) {
+  const container = document.getElementById("panel-scores");
+  clearNode(container);
+  container.appendChild(el("div", { className: "empty-box", textContent: `Evaluating B-cubed metrics${includeHeldOut ? " + 5 held-out seeds" : ""}...` }));
+
+  const resp = await fetch(`/api/scores?held_out=${includeHeldOut}`);
+  const s = await resp.json();
+  clearNode(container);
+
+  const m = s.main;
+  const hdrCard = el("div", { className: "panel-card" }, [
+    el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;" }, [
+      el("h2", { textContent: "B-Cubed Evaluation & Ablation" }),
+      el("button", { className: "btn btn-primary", textContent: includeHeldOut ? "Re-run 5 Held-Out Seeds" : "Run 5 Held-Out Seeds Check", onclick: () => loadScoresPanel(true) }),
+    ]),
+    el("p", { className: "muted", textContent: `Overall: P=${m.overall_precision}, R=${m.overall_recall}, F1=${m.overall_f1} · Campaign-Only: P=${m.campaign_precision}, R=${m.campaign_recall}, F1=${m.campaign_f1} · Clusters=${m.clusters_found} · Errors=${m.error_count}` }),
+  ]);
+  container.appendChild(hdrCard);
+
+  const chartGrid = el("div", { className: "card-grid" }, [
+    el("div", { className: "card" }, [
+      el("h4", { textContent: "Precision / Recall / F1 vs Baselines" }),
+      buildScoresBaselineSvg(s),
+    ]),
+    el("div", { className: "card" }, [
+      el("h4", { textContent: "Single-Family Ablation (Campaign F1)" }),
+      buildAblationSvg(s.ablation, m.campaign_f1),
+    ]),
+  ]);
+  container.appendChild(chartGrid);
+
+  if (s.held_out && s.held_out.per_seed) {
+    const h = s.held_out;
+    container.appendChild(el("div", { className: "card" }, [
+      el("h4", { textContent: `Held-Out 5 Seeds (Frozen Weights): Mean Campaign F1 = ${h.mean_campaign_f1} (Worst = ${h.worst_campaign_f1})` }),
+      el("p", { className: "muted", textContent: `Mean Overall F1 = ${h.mean_overall_f1} (Worst = ${h.worst_overall_f1})` }),
+      buildHeldOutSvg(h),
+    ]));
+  }
+
+  if (s.errors && s.errors.length) {
+    const errCard = el("div", { className: "card" }, [
+      el("h4", { textContent: `Sample Mis-Grouped Indicators (${s.errors.length} shown)` }),
+    ]);
+    const tbl = el("table", { className: "mini" }, [
+      el("thead", {}, [el("tr", {}, [
+        el("th", { textContent: "Indicator" }),
+        el("th", { textContent: "Gold" }),
+        el("th", { textContent: "Pred" }),
+        el("th", { textContent: "P / R" }),
+        el("th", { textContent: "Why" }),
+      ])]),
+    ]);
+    const tb = el("tbody");
+    for (const er of s.errors.slice(0, 12)) {
+      tb.appendChild(el("tr", {}, [
+        el("td", { className: "mono", textContent: er.indicator }),
+        el("td", { textContent: er.gold_label }),
+        el("td", { textContent: er.pred_label }),
+        el("td", { textContent: `${er.precision_i} / ${er.recall_i}` }),
+        el("td", { textContent: er.why }),
+      ]));
+    }
+    tbl.appendChild(tb);
+    errCard.appendChild(tbl);
+    container.appendChild(errCard);
+  }
+}
+
+async function runKundli() {
+  const q = document.getElementById("kundli-input").value.trim();
+  const out = document.getElementById("kundli-results");
+  clearNode(out);
+  if (!q) {
+    out.appendChild(el("div", { className: "empty-box", textContent: "Enter a synthetic business name or paste a message." }));
+    return;
+  }
+  out.appendChild(el("div", { className: "empty-box", textContent: "Checking synthetic records and running Part A pivots..." }));
+  const resp = await fetch("/api/kundli", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ q }),
+  });
+  const d = await resp.json();
+  clearNode(out);
+
+  const badgeCls = d.verdict === "Consistent with records"
+    ? "badge badge-strong"
+    : (d.verdict === "Likely impersonation" ? "badge badge-weak" : "badge badge-unlinked");
+
+  out.appendChild(el("div", { className: "card" }, [
+    el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;" }, [
+      el("span", { className: badgeCls, textContent: d.verdict }),
+      el("strong", { textContent: `Trust Score: ${d.trust_score} / 100` }),
+    ]),
+    el("div", { className: "conf-bar-track" }, [
+      el("div", { className: "conf-bar-fill", style: `width:${d.trust_score}%` }),
+    ]),
+    el("p", { className: "muted", textContent: d.synthetic_notice }),
+  ]));
+
+  if (d.ignored_instructions && d.ignored_instructions.length) {
+    out.appendChild(el("div", {
+      className: "error-box",
+      textContent: `Prompt Injection Ignored (Data Only): ${d.ignored_instructions.join("; ")}`,
+    }));
+  }
+
+  if (d.part_a_pivots && d.part_a_pivots.length) {
+    const pCard = el("div", { className: "card" }, [el("h4", { textContent: "Part A Campaign Pivot Links" })]);
+    for (const p of d.part_a_pivots) {
+      const row = el("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;flex-wrap:wrap;" }, [
+        el("span", { className: "mono", textContent: `${p.indicator} (${p.type}) — ${p.campaign_id ? `${p.campaign_id} (${p.linked_count} linked)` : (p.in_part_a_graph ? "In graph" : "Not in world")}` }),
+      ]);
+      if (p.in_part_a_graph) {
+        row.appendChild(el("button", { className: "chip small", textContent: "Open in Investigate", onclick: () => runPivotQuery(p.indicator) }));
+      }
+      pCard.appendChild(row);
+    }
+    out.appendChild(pCard);
+  }
+
+  if (d.disambiguation_required) {
+    const dCard = el("div", { className: "card" }, [
+      el("h4", { textContent: `Same-Name Disambiguation (${d.matched_businesses.length} firms)` }),
+      el("p", { className: "muted", textContent: "Multiple entities share this name; both are listed without guessing." }),
+    ]);
+    const grid = el("div", { className: "card-grid" });
+    for (const mb of d.matched_businesses) {
+      grid.appendChild(el("div", { className: "card" }, [
+        el("h4", { textContent: `${mb.name} (${mb.business_id})` }),
+        el("p", { textContent: `Registry: ${mb.sections.registry.status} (${mb.sections.registry.record_id})` }),
+        el("p", { textContent: `GST: ${mb.sections.gst.status} (${mb.sections.gst.record_id})` }),
+        el("p", { textContent: `Regulator: ${mb.sections.regulator.status} (${mb.sections.regulator.record_id})` }),
+        el("p", { className: "mono", textContent: `Domain: ${mb.sections.footprint.official_domain.value}` }),
+      ]));
+    }
+    dCard.appendChild(grid);
+    out.appendChild(dCard);
+  } else if (d.sections) {
+    const s = d.sections;
+    out.appendChild(el("div", { className: "card" }, [
+      el("h4", { textContent: "4-Section Verification Record" }),
+      el("p", { textContent: `Registry: ${s.registry.status} — ${s.registry.record_id} (${s.registry.entity_status})` }),
+      el("p", { textContent: `GST: ${s.gst.status} — ${s.gst.record_id} (${s.gst.gst_status})` }),
+      el("p", { textContent: `Regulator: ${s.regulator.status} — ${s.regulator.record_id} (${s.regulator.registration_status})` }),
+      el("p", { className: "mono", textContent: `Footprint Domain: ${s.footprint.official_domain.status} (${s.footprint.official_domain.value})` }),
+      el("p", { className: "mono", textContent: `Footprint Phone: ${s.footprint.official_phone.status} (${s.footprint.official_phone.value})` }),
+      el("p", { className: "mono", textContent: `Footprint UPI: ${s.footprint.official_upi.status} (${s.footprint.official_upi.value})` }),
+      el("p", { className: "muted", textContent: `Not checked: ${(s.not_checked || []).join("; ")}` }),
+    ]));
+  }
+
+  const twoCol = el("div", { className: "card-grid" });
+  if (d.claim_checks && d.claim_checks.length) {
+    const cCard = el("div", { className: "card" }, [el("h4", { textContent: "Claim-by-Claim Checks" })]);
+    const tbl = el("table", { className: "mini" }, [
+      el("thead", {}, [el("tr", {}, [el("th", { textContent: "Claim" }), el("th", { textContent: "Status" }), el("th", { textContent: "Detail" })])]),
+    ]);
+    const tb = el("tbody");
+    for (const c of d.claim_checks) {
+      tb.appendChild(el("tr", {}, [el("td", { textContent: c.claim }), el("td", { textContent: c.status }), el("td", { textContent: c.detail })]));
+    }
+    tbl.appendChild(tb);
+    cCard.appendChild(tbl);
+    twoCol.appendChild(cCard);
+  }
+
+  const sCard = el("div", { className: "card" }, [el("h4", { textContent: "Trust Score Arithmetic (0–100)" })]);
+  const sTbl = el("table", { className: "mini" }, [
+    el("thead", {}, [el("tr", {}, [el("th", { textContent: "Delta" }), el("th", { textContent: "Reason" }), el("th", { textContent: "Evidence" })])]),
+  ]);
+  const sTb = el("tbody");
+  for (const b of d.score_breakdown || []) {
+    sTb.appendChild(el("tr", {}, [
+      el("td", { textContent: b.delta >= 0 ? `+${b.delta}` : String(b.delta) }),
+      el("td", { textContent: b.reason }),
+      el("td", { className: "mono", textContent: b.evidence }),
+    ]));
+  }
+  sTbl.appendChild(sTb);
+  sCard.appendChild(sTbl);
+  twoCol.appendChild(sCard);
+  out.appendChild(twoCol);
 }
 
 function resetReplay() {
@@ -1327,6 +1819,18 @@ document.addEventListener("DOMContentLoaded", async () => {
       document.getElementById("wn-a").value = btn.dataset.a;
       document.getElementById("wn-b").value = btn.dataset.b;
       runWhyNot();
+    });
+  });
+
+  document.getElementById("disrupt-select").addEventListener("change", (e) => {
+    loadDisruption(e.target.value);
+  });
+
+  document.getElementById("btn-kundli").addEventListener("click", runKundli);
+  document.querySelectorAll(".kundli-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.getElementById("kundli-input").value = btn.dataset.q;
+      runKundli();
     });
   });
 
