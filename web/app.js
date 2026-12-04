@@ -1,10 +1,13 @@
-/* ScamGraph offline frontend (locally vendored Cytoscape.js only) */
+/* ScamGraph Investigator Console — Stage 1 (Zero innerHTML, 100% offline) */
+"use strict";
+
+// Okabe-Ito color-blind-safe campaign palette
 const CAMP_COLORS = {
-  "CAMP-01": "#2563eb",
-  "CAMP-02": "#dc2626",
-  "CAMP-03": "#0d9488",
-  "CAMP-04": "#7c3aed",
-  "CAMP-05": "#ea580c",
+  "CAMP-01": "#0072B2",
+  "CAMP-02": "#D55E00",
+  "CAMP-03": "#009E73",
+  "CAMP-04": "#CC79A7",
+  "CAMP-05": "#E69F00",
 };
 
 const TYPE_SHAPES = {
@@ -12,74 +15,160 @@ const TYPE_SHAPES = {
   upi: "diamond",
   phone: "hexagon",
   channel: "triangle",
-  tracking_id: "star",
-  tls_cert: "octagon",
-  ip: "ellipse",
+  domain_group: "round-rectangle",
+  hub: "octagon",
 };
 
-let cy = null;
-let currentTarget = null;
-let lastPivot = null;
-let campaignsCache = [];
-
-function esc(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function makeSvgIcon(pathD) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pathD}</svg>`;
+  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 }
 
-function bandBadge(band) {
-  const b = (band || "").toLowerCase();
-  if (b === "strong") return `<span class="badge badge-strong">Strong</span>`;
-  if (b === "probable") return `<span class="badge badge-probable">Probable</span>`;
-  if (b.includes("weak")) return `<span class="badge badge-weak">Weak lead</span>`;
-  return `<span class="badge badge-unlinked">${esc(band || "Unlinked")}</span>`;
+const TYPE_ICONS = {
+  domain: makeSvgIcon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
+  upi: makeSvgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>'),
+  phone: makeSvgIcon('<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.08 5.18 2 2 0 0 1 5.06 3h3a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L9 10.7a16 16 0 0 0 4.3 4.3l1.27-1.26a2 2 0 0 1 2.11-.45c.83.31 1.7.53 2.6.65A2 2 0 0 1 22 16.92z"/>'),
+  channel: makeSvgIcon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+  domain_group: makeSvgIcon('<rect x="4" y="4" width="12" height="12" rx="2"/><rect x="8" y="8" width="12" height="12" rx="2"/>'),
+  hub: makeSvgIcon('<rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/>'),
+};
+
+// Safe DOM helper (never uses innerHTML)
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null) continue;
+      if (k === "className") node.className = v;
+      else if (k === "textContent") node.textContent = v;
+      else if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2).toLowerCase(), v);
+      else node.setAttribute(k, String(v));
+    }
+  }
+  if (children !== undefined && children !== null) {
+    const arr = Array.isArray(children) ? children : [children];
+    for (const ch of arr) {
+      if (ch === undefined || ch === null) continue;
+      if (typeof ch === "string" || typeof ch === "number") {
+        node.appendChild(document.createTextNode(String(ch)));
+      } else {
+        node.appendChild(ch);
+      }
+    }
+  }
+  return node;
 }
 
-function nodeColor(campId, isWeak) {
-  if (isWeak) return "#94a3b8";
+function clearNode(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+function bandBadgeEl(band) {
+  const b = String(band || "Unlinked").toLowerCase();
+  let cls = "badge badge-unlinked";
+  if (b === "strong") cls = "badge badge-strong";
+  else if (b === "probable") cls = "badge badge-probable";
+  else if (b.includes("weak")) cls = "badge badge-weak";
+  return el("span", { className: cls, textContent: band || "Unlinked" });
+}
+
+function detectIndicatorType(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "Auto-detect";
+  if (s.includes("@")) return "UPI ID";
+  if (/^\+?91[\s-]*0{5}[\s-]*\d{5}$/.test(s) || /^0{5}\d{5}$/.test(s)) return "Phone";
+  if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(s)) return "IP";
+  if (/^(tg|wa)-/i.test(s)) return "Channel";
+  if (/^TRK-/i.test(s)) return "Tracking ID";
+  if (/^cert-fp-/i.test(s)) return "TLS Cert";
+  if (s.toLowerCase().includes(".example") || s.includes("://")) return "Domain";
+  return "Text";
+}
+
+function nodeColor(campId, isWeak, isHub) {
+  if (isHub) return "#475569";
+  if (isWeak) return "#64748b";
   if (campId && CAMP_COLORS[campId]) return CAMP_COLORS[campId];
   return "#64748b";
 }
 
+function boundSizeByDegree(deg, isSeed, isGroup, isHub) {
+  if (isSeed) return 44;
+  if (isGroup) return 38;
+  if (isHub) return 30;
+  const d = Number(deg || 1);
+  return Math.max(22, Math.min(42, Math.round(20 + Math.sqrt(d) * 4.2)));
+}
+
 function shortLabel(val) {
   if (!val) return "";
-  let s = val.replace(/\.example$/i, "");
-  return s.length > 20 ? s.slice(0, 17) + "..." : s;
+  const s = String(val).replace(/\.example$/i, "");
+  return s.length > 22 ? s.slice(0, 19) + "..." : s;
+}
+
+// Application state
+const appState = {
+  cy: null,
+  lastPivot: null,
+  currentTarget: null,
+  campaigns: [],
+  expandedGroups: new Set(),
+  worldMode: false,
+  replayTimer: null,
+  replayIndex: 0,
+  disruptDimActive: false,
+  lastDisruption: null,
+};
+
+function getFilters() {
+  const types = new Set(Array.from(document.querySelectorAll(".flt-type:checked")).map((c) => c.value));
+  const bands = new Set(Array.from(document.querySelectorAll(".flt-band:checked")).map((c) => c.value));
+  const camps = new Set(Array.from(document.querySelectorAll(".flt-camp:checked")).map((c) => c.value));
+  return {
+    types,
+    bands,
+    camps,
+    showWeak: document.getElementById("toggle-weak").checked,
+    groupDomains: document.getElementById("toggle-group-domains").checked,
+    showHubs: document.getElementById("toggle-hubs").checked,
+    backboneOnly: document.getElementById("toggle-backbone").checked,
+  };
 }
 
 function initGraph() {
-  cy = cytoscape({
+  appState.cy = cytoscape({
     container: document.getElementById("cy"),
     elements: [],
     wheelSensitivity: 0.25,
+    textureOnViewport: true,
+    hideEdgesOnViewport: false,
     style: [
       {
         selector: "node",
         style: {
           "background-color": "data(color)",
+          "background-image": "data(icon)",
+          "background-width": "58%",
+          "background-height": "58%",
           shape: "data(shape)",
           label: "data(shortLabel)",
-          "font-size": 9,
+          "font-size": 10,
           "font-weight": 600,
-          color: "#0f172a",
+          color: "#f8fafc",
           "text-valign": "bottom",
           "text-margin-y": 5,
-          "text-background-color": "#ffffff",
-          "text-background-opacity": 0.92,
+          "text-background-color": "#0f172a",
+          "text-background-opacity": 0.9,
           "text-background-padding": "2px",
           "text-background-shape": "roundrectangle",
           "text-border-width": 0.6,
-          "text-border-color": "#cbd5e1",
-          "text-border-opacity": 0.85,
+          "text-border-color": "#334155",
+          "text-opacity": "data(labelOpacity)",
           width: "data(size)",
           height: "data(size)",
           "border-width": "data(borderW)",
           "border-color": "data(borderColor)",
-          "transition-property": "opacity",
-          "transition-duration": "0.15s",
+          "border-style": "data(borderStyle)",
         },
       },
       {
@@ -91,235 +180,489 @@ function initGraph() {
           "curve-style": "bezier",
           "target-arrow-shape": "data(arrow)",
           "target-arrow-color": "data(color)",
-          "arrow-scale": 0.75,
+          "arrow-scale": 0.72,
           opacity: 0.72,
         },
       },
+      { selector: ".dimmed", style: { opacity: 0.14 } },
+      { selector: ".label-on", style: { "text-opacity": 1 } },
       {
-        selector: ".dimmed",
-        style: { opacity: 0.14 },
+        selector: "node.path-hi",
+        style: { "border-width": 4, "border-color": "#38bdf8", "text-opacity": 1, opacity: 1 },
+      },
+      {
+        selector: "edge.path-hi",
+        style: { "line-color": "#38bdf8", "target-arrow-color": "#38bdf8", width: 4.5, opacity: 1 },
+      },
+      {
+        selector: "node.replay-hi",
+        style: { "border-width": 5, "border-color": "#facc15", "text-opacity": 1, opacity: 1 },
+      },
+      {
+        selector: "edge.replay-hi",
+        style: { "line-color": "#facc15", "target-arrow-color": "#facc15", width: 5, opacity: 1 },
       },
       {
         selector: "node:selected",
-        style: { "border-width": 4, "border-color": "#f59e0b", opacity: 1 },
-      },
-      {
-        selector: "edge:selected",
-        style: { "line-color": "#f59e0b", "target-arrow-color": "#f59e0b", opacity: 1, width: 4 },
+        style: { "border-width": 4, "border-color": "#facc15", "text-opacity": 1, opacity: 1 },
       },
     ],
   });
 
-  cy.on("tap", "node", (evt) => {
+  const cy = appState.cy;
+
+  // Hover: highlight neighbors & show labels, fade rest
+  cy.on("mouseover", "node", (evt) => {
+    if (cy.elements(".path-hi").length > 0) return;
     const node = evt.target;
-    const neighborhood = node.closedNeighborhood();
+    const nbrs = node.closedNeighborhood();
     cy.elements().addClass("dimmed");
-    neighborhood.removeClass("dimmed");
-    renderNodeEvidence(node.data());
+    nbrs.removeClass("dimmed").addClass("label-on");
   });
 
+  cy.on("mouseout", "node", () => {
+    if (cy.elements(".path-hi").length > 0) return;
+    cy.elements().removeClass("dimmed label-on");
+  });
+
+  // Zoom threshold: labels appear on zoom >= 1.15 or hover/selection
+  cy.on("zoom", () => {
+    const showAll = cy.zoom() >= 1.15 && cy.nodes().length <= 160;
+    cy.batch(() => {
+      cy.nodes().forEach((n) => {
+        const base = n.data("alwaysLabel") ? 1 : (showAll ? 1 : 0);
+        n.data("labelOpacity", base);
+      });
+    });
+  });
+
+  // Click node: highlight seed-to-node path and open Evidence drawer
+  cy.on("tap", "node", (evt) => {
+    const node = evt.target;
+    const d = node.data();
+    highlightSeedPath(d);
+    renderNodeEvidence(d);
+  });
+
+  // Click edge: highlight edge + show reason, evidence IDs & arithmetic
   cy.on("tap", "edge", (evt) => {
     const edge = evt.target;
-    cy.elements().addClass("dimmed");
-    edge.removeClass("dimmed");
-    edge.connectedNodes().removeClass("dimmed");
+    cy.elements().removeClass("path-hi label-on").addClass("dimmed");
+    edge.removeClass("dimmed").addClass("path-hi");
+    edge.connectedNodes().removeClass("dimmed").addClass("label-on");
     renderEdgeEvidence(edge.data());
   });
 
+  // Double-click node: expand group or fetch 1-hop neighbors from /api/neighbors
+  cy.on("dbltap", "node", async (evt) => {
+    const d = evt.target.data();
+    if (d.type === "domain_group") {
+      appState.expandedGroups.add(d.groupKey);
+      if (appState.lastPivot) renderPivotGraph(appState.lastPivot);
+      return;
+    }
+    if (d.type === "hub") return;
+    await expandNodeNeighbors(d.id);
+  });
+
+  // Click canvas background: clear highlights
   cy.on("tap", (evt) => {
     if (evt.target === cy) {
-      cy.elements().removeClass("dimmed");
+      cy.elements().removeClass("dimmed path-hi label-on replay-hi");
     }
   });
 }
 
+function highlightSeedPath(nodeData) {
+  const cy = appState.cy;
+  cy.elements().removeClass("path-hi label-on replay-hi");
+  const raw = nodeData.raw || {};
+  const hopPath = raw.hop_path || (appState.lastPivot?.seed ? [appState.lastPivot.seed, nodeData.id] : [nodeData.id]);
+
+  if (hopPath.length >= 1) {
+    cy.elements().addClass("dimmed");
+    for (let i = 0; i < hopPath.length; i++) {
+      const n = cy.getElementById(hopPath[i]);
+      if (n.length) n.removeClass("dimmed").addClass("path-hi");
+      if (i < hopPath.length - 1) {
+        const u = hopPath[i];
+        const v = hopPath[i + 1];
+        const e1 = cy.edges(`[source="${u}"][target="${v}"], [source="${v}"][target="${u}"]`);
+        if (e1.length) e1.removeClass("dimmed").addClass("path-hi");
+      }
+    }
+  }
+}
+
+async function expandNodeNeighbors(nodeId) {
+  const resp = await fetch(`/api/neighbors?q=${encodeURIComponent(nodeId)}`);
+  const data = await resp.json();
+  if (!data.found || !data.neighbors.length) return;
+  const cy = appState.cy;
+  const parentNode = cy.getElementById(nodeId);
+  const parentHop = parentNode.length ? (parentNode.data("hop") || 1) : 1;
+  const toAdd = [];
+  for (const nb of data.neighbors.slice(0, 25)) {
+    if (cy.getElementById(nb.indicator).length === 0) {
+      const isWeak = nb.band === "Weak lead";
+      toAdd.push({
+        group: "nodes",
+        data: {
+          id: nb.indicator,
+          shortLabel: shortLabel(nb.indicator),
+          type: nb.type,
+          shape: TYPE_SHAPES[nb.type] || "ellipse",
+          icon: TYPE_ICONS[nb.type] || TYPE_ICONS.domain,
+          campaign: nb.campaign,
+          confidence: nb.confidence,
+          band: nb.band,
+          hop: parentHop + 1,
+          degree: nb.degree,
+          color: nodeColor(nb.campaign, isWeak, false),
+          size: boundSizeByDegree(nb.degree, false, false, false),
+          borderW: 1.5,
+          borderColor: "#0b1120",
+          borderStyle: "solid",
+          alwaysLabel: false,
+          labelOpacity: 1,
+          raw: { ...nb, hop_path: [appState.lastPivot?.seed || nodeId, nodeId, nb.indicator] },
+        },
+      });
+    }
+    const existingEdge = cy.edges(`[source="${nodeId}"][target="${nb.indicator}"], [source="${nb.indicator}"][target="${nodeId}"]`);
+    if (existingEdge.length === 0) {
+      const isWeak = nb.band === "Weak lead";
+      toAdd.push({
+        group: "edges",
+        data: {
+          id: `exp:${nodeId}->${nb.indicator}`,
+          source: nodeId,
+          target: nb.indicator,
+          width: 1.5 + nb.confidence * 3.2,
+          color: isWeak ? "#E69F00" : "#38bdf8",
+          lineStyle: isWeak ? "dashed" : "solid",
+          arrow: "triangle",
+          edgeInfo: {
+            source: nodeId,
+            target: nb.indicator,
+            confidence: nb.confidence,
+            band: nb.band,
+            reason: nb.reason,
+            evidence_ids: nb.evidence_ids,
+            breakdown: nb.breakdown,
+          },
+        },
+      });
+    }
+  }
+  if (toAdd.length) {
+    cy.add(toAdd);
+    applyGraphLayout(appState.lastPivot?.seed);
+  }
+}
+
 function applyGraphLayout(seedId) {
+  const cy = appState.cy;
   if (!cy || cy.nodes().length === 0) return;
   const mode = document.getElementById("layout-select").value;
-  if (mode === "concentric") {
+  if (cy.nodes().length > 180 || mode === "by-hop") {
     cy.layout({
       name: "concentric",
       animate: false,
-      padding: 36,
-      minNodeSpacing: 46,
+      padding: 34,
+      minNodeSpacing: cy.nodes().length > 180 ? 18 : 48,
       avoidOverlap: true,
       concentric: (node) => {
+        if (node.id() === seedId) return 100;
         const hop = node.data("hop");
-        return Math.max(1, 10 - (hop ?? 5));
+        return Math.max(1, 50 - (hop ?? 4) * 10);
       },
       levelWidth: () => 1,
-    }).run();
-  } else if (mode === "breadthfirst") {
-    cy.layout({
-      name: "breadthfirst",
-      roots: seedId ? `[id = "${seedId}"]` : undefined,
-      directed: false,
-      circle: false,
-      spacingFactor: 1.45,
-      avoidOverlap: true,
-      padding: 36,
-      animate: false,
     }).run();
   } else {
     cy.layout({
       name: "cose",
       animate: false,
-      padding: 40,
-      nodeRepulsion: 24000,
-      idealEdgeLength: 115,
+      randomize: false,
+      padding: 36,
+      nodeRepulsion: 26000,
+      idealEdgeLength: 120,
       edgeElasticity: 90,
-      gravity: 0.22,
-      numIter: 600,
+      gravity: 0.25,
+      numIter: 800,
     }).run();
   }
-  cy.fit(undefined, 32);
+  cy.fit(undefined, 28);
+}
+
+function showGraphOverlay(title, msg) {
+  const ov = document.getElementById("graph-overlay");
+  clearNode(ov);
+  ov.appendChild(el("div", {}, [
+    el("h3", { textContent: title }),
+    el("p", { className: "muted", textContent: msg }),
+  ]));
+  ov.classList.remove("hidden");
+}
+
+function hideGraphOverlay() {
+  document.getElementById("graph-overlay").classList.add("hidden");
 }
 
 function renderPivotGraph(data) {
-  if (!cy) initGraph();
-  const showWeak = document.getElementById("toggle-weak").checked;
-  const edgeMode = document.getElementById("edge-mode-select").value;
+  const cy = appState.cy;
+  if (!cy) return;
+  appState.worldMode = false;
+  const flt = getFilters();
+
+  if (!data || !data.found) {
+    cy.elements().remove();
+    showGraphOverlay(
+      "Indicator not found",
+      `No record matched "${data?.query || ""}". Try a .example domain, @fakepay/@testupi UPI, or +91-00000-NNNNN phone.`
+    );
+    return;
+  }
+  hideGraphOverlay();
+
+  const seed = data.seed;
+  const degrees = data.node_degrees || {};
   const elements = [];
   const addedNodes = new Set();
 
-  if (!data.found) {
-    cy.elements().remove();
-    document.getElementById("graph-title").textContent = "No matching indicator";
-    document.getElementById("graph-subtitle").textContent = "Check synthetic format (.example, @fakepay, +91-00000-NNNNN)";
-    return;
-  }
-
-  const seed = data.seed;
   addedNodes.add(seed);
   elements.push({
+    group: "nodes",
     data: {
       id: seed,
-      shortLabel: "★ " + shortLabel(seed),
+      shortLabel: shortLabel(seed),
       type: data.seed_type,
       shape: TYPE_SHAPES[data.seed_type] || "ellipse",
+      icon: TYPE_ICONS[data.seed_type] || TYPE_ICONS.domain,
       campaign: data.seed_campaign,
       confidence: 1.0,
       band: "Seed",
       hop: 0,
-      color: nodeColor(data.seed_campaign, false),
-      size: 34,
-      borderW: 3.5,
-      borderColor: "#f59e0b",
-      raw: { indicator: seed, type: data.seed_type, confidence: 1.0, band: "Seed", reason: "Query anchor", evidence_ids: [] },
+      degree: degrees[seed] || 1,
+      color: nodeColor(data.seed_campaign, false, false),
+      size: boundSizeByDegree(degrees[seed], true, false, false),
+      borderW: 4,
+      borderColor: "#facc15",
+      borderStyle: "solid",
+      alwaysLabel: true,
+      labelOpacity: 1,
+      raw: { indicator: seed, type: data.seed_type, confidence: 1.0, band: "Seed", reason: "Investigation anchor", evidence_ids: [], hop_path: [seed] },
     },
   });
 
-  // Cap displayed nodes at 45 for visual clarity; full list remains in grouped Pivot panel
-  const displayLinks = data.links.slice(0, 45);
-  for (const lk of displayLinks) {
-    if (!addedNodes.has(lk.indicator)) {
-      addedNodes.add(lk.indicator);
-      const hopDepth = lk.hop_path ? Math.max(1, lk.hop_path.length - 1) : 1;
-      const isBridgeType = lk.type === "upi" || lk.type === "phone" || lk.type === "channel";
+  // Filter links by left-rail filters
+  const filteredLinks = (data.links || []).filter((lk) => {
+    if (!flt.types.has(lk.type)) return false;
+    if (!flt.bands.has(lk.band)) return false;
+    const campKey = lk.campaign && lk.campaign.startsWith("CAMP-") ? lk.campaign : "Unattributed";
+    if (flt.camps.size > 0 && !flt.camps.has(campKey)) return false;
+    return true;
+  });
+
+  // Identify intermediate bridge nodes used in hop_paths so we never collapse a bridge domain
+  const bridgeNodes = new Set();
+  for (const lk of filteredLinks) {
+    const hp = lk.hop_path || [];
+    for (let i = 0; i < hp.length - 1; i++) bridgeNodes.add(hp[i]);
+  }
+
+  // Group large leaf domain sets sharing the same parent + band when enabled
+  const leafBuckets = {};
+  const nonGroupedLinks = [];
+  for (const lk of filteredLinks) {
+    const hp = lk.hop_path || [seed, lk.indicator];
+    const parent = hp.length >= 2 ? hp[hp.length - 2] : seed;
+    if (flt.groupDomains && lk.type === "domain" && !bridgeNodes.has(lk.indicator)) {
+      const gKey = `${parent}::${lk.band}::${lk.campaign}`;
+      if (!leafBuckets[gKey]) leafBuckets[gKey] = { parent, band: lk.band, campaign: lk.campaign, items: [] };
+      leafBuckets[gKey].items.push(lk);
+    } else {
+      nonGroupedLinks.push(lk);
+    }
+  }
+
+  const renderLinks = [...nonGroupedLinks];
+  const groupNodes = [];
+  for (const [gKey, bucket] of Object.entries(leafBuckets)) {
+    if (bucket.items.length > 8 && !appState.expandedGroups.has(gKey)) {
+      // Keep top 3 exemplar domains visible; collapse the rest into 1 expandable group node
+      renderLinks.push(...bucket.items.slice(0, 3));
+      const rest = bucket.items.slice(3);
+      groupNodes.push({ gKey, parent: bucket.parent, band: bucket.band, campaign: bucket.campaign, items: rest });
+    } else {
+      renderLinks.push(...bucket.items);
+    }
+  }
+
+  for (const lk of renderLinks) {
+    if (addedNodes.has(lk.indicator)) continue;
+    addedNodes.add(lk.indicator);
+    const hopDepth = lk.hop_path ? Math.max(1, lk.hop_path.length - 1) : 1;
+    const deg = degrees[lk.indicator] || 1;
+    elements.push({
+      group: "nodes",
+      data: {
+        id: lk.indicator,
+        shortLabel: shortLabel(lk.indicator),
+        type: lk.type,
+        shape: TYPE_SHAPES[lk.type] || "ellipse",
+        icon: TYPE_ICONS[lk.type] || TYPE_ICONS.domain,
+        campaign: lk.campaign,
+        confidence: lk.confidence,
+        band: lk.band,
+        hop: hopDepth,
+        degree: deg,
+        color: nodeColor(lk.campaign, false, false),
+        size: boundSizeByDegree(deg, false, false, false),
+        borderW: 1.5,
+        borderColor: "#0b1120",
+        borderStyle: "solid",
+        alwaysLabel: false,
+        labelOpacity: 0,
+        raw: lk,
+      },
+    });
+  }
+
+  for (const grp of groupNodes) {
+    const gid = `group::${grp.gKey}`;
+    addedNodes.add(gid);
+    const rep = grp.items[0];
+    const evAll = Array.from(new Set(grp.items.flatMap((x) => x.evidence_ids || []))).slice(0, 12);
+    elements.push({
+      group: "nodes",
+      data: {
+        id: gid,
+        groupKey: grp.gKey,
+        shortLabel: `+${grp.items.length} similar domains`,
+        type: "domain_group",
+        shape: TYPE_SHAPES.domain_group,
+        icon: TYPE_ICONS.domain_group,
+        campaign: grp.campaign,
+        confidence: rep.confidence,
+        band: grp.band,
+        hop: rep.hop_path ? Math.max(1, rep.hop_path.length - 1) : 1,
+        degree: grp.items.length,
+        color: nodeColor(grp.campaign, false, false),
+        size: boundSizeByDegree(grp.items.length, false, true, false),
+        borderW: 2,
+        borderColor: "#38bdf8",
+        borderStyle: "dashed",
+        alwaysLabel: true,
+        labelOpacity: 1,
+        raw: {
+          indicator: `${grp.items.length} grouped domains (${grp.campaign})`,
+          type: "domain_group",
+          confidence: rep.confidence,
+          band: grp.band,
+          reason: `Grouped ${grp.items.length} sibling domains linked via ${grp.parent}. Double-click node to expand all.`,
+          evidence_ids: evAll,
+          hop_path: [seed, grp.parent, gid],
+          grouped_items: grp.items,
+          groupKey: grp.gKey,
+        },
+      },
+    });
+    if (addedNodes.has(grp.parent)) {
       elements.push({
+        group: "edges",
         data: {
-          id: lk.indicator,
-          shortLabel: shortLabel(lk.indicator),
-          type: lk.type,
-          shape: TYPE_SHAPES[lk.type] || "ellipse",
-          campaign: lk.campaign,
-          confidence: lk.confidence,
-          band: lk.band,
-          hop: hopDepth,
-          color: nodeColor(lk.campaign, false),
-          size: isBridgeType ? 24 : 18,
-          borderW: 1.5,
-          borderColor: "#0f172a",
-          raw: lk,
+          id: `eg:${grp.parent}->${gid}`,
+          source: grp.parent,
+          target: gid,
+          width: 1.5 + rep.confidence * 3.2,
+          color: "#38bdf8",
+          lineStyle: "solid",
+          arrow: "triangle",
+          edgeInfo: {
+            source: grp.parent,
+            target: `${grp.items.length} grouped domains`,
+            confidence: rep.confidence,
+            band: grp.band,
+            reason: rep.reason,
+            evidence_ids: evAll,
+            breakdown: rep.arithmetic_breakdown,
+          },
         },
       });
     }
   }
 
-  // Build edge lookup from traversed edges
+  // Edges for accepted nodes
   const edgeLookup = {};
   for (const e of data.edges || []) {
     edgeLookup[`${e.source}|${e.target}`] = e;
     edgeLookup[`${e.target}|${e.source}`] = e;
   }
-
   const addedEdgeKeys = new Set();
-  if (edgeMode === "backbone") {
-    // Clean pivot-tree edges from each accepted link's hop_path + direct seed edges
-    for (const lk of displayLinks) {
+  const addGraphEdge = (u, v, eInfo) => {
+    if (!addedNodes.has(u) || !addedNodes.has(v)) return;
+    const ek = u < v ? `${u}|${v}` : `${v}|${u}`;
+    if (addedEdgeKeys.has(ek)) return;
+    addedEdgeKeys.add(ek);
+    const conf = eInfo.confidence || 0.55;
+    elements.push({
+      group: "edges",
+      data: {
+        id: `e:${ek}`,
+        source: u,
+        target: v,
+        width: 1.5 + conf * 3.5,
+        color: conf >= 0.8 ? "#38bdf8" : "#64748b",
+        lineStyle: "solid",
+        arrow: flt.backboneOnly ? "triangle" : "none",
+        edgeInfo: eInfo,
+      },
+    });
+  };
+
+  if (flt.backboneOnly) {
+    for (const lk of renderLinks) {
       const hp = lk.hop_path || [];
       for (let i = 0; i < hp.length - 1; i++) {
-        const u = hp[i];
-        const v = hp[i + 1];
-        if (!addedNodes.has(u) || !addedNodes.has(v)) continue;
-        const ek = u < v ? `${u}|${v}` : `${v}|${u}`;
-        if (addedEdgeKeys.has(ek)) continue;
-        addedEdgeKeys.add(ek);
+        const u = hp[i], v = hp[i + 1];
         const eInfo = edgeLookup[`${u}|${v}`] || {
-          source: u,
-          target: v,
-          confidence: lk.confidence,
-          band: lk.band,
-          reason: lk.reason,
-          evidence_ids: lk.evidence_ids,
-          breakdown: {},
+          source: u, target: v, confidence: lk.confidence, band: lk.band,
+          reason: lk.reason, evidence_ids: lk.evidence_ids, breakdown: lk.arithmetic_breakdown,
         };
-        const conf = eInfo.confidence || 0.55;
-        elements.push({
-          data: {
-            id: `e:${ek}`,
-            source: u,
-            target: v,
-            width: Math.max(1.8, conf * 4.2),
-            color: conf >= 0.8 ? "#1d4ed8" : "#64748b",
-            lineStyle: "solid",
-            arrow: "triangle",
-            edgeInfo: eInfo,
-          },
-        });
+        addGraphEdge(u, v, eInfo);
       }
     }
   } else {
-    for (const e of data.edges || []) {
-      if (addedNodes.has(e.source) && addedNodes.has(e.target)) {
-        const ek = e.source < e.target ? `${e.source}|${e.target}` : `${e.target}|${e.source}`;
-        if (addedEdgeKeys.has(ek)) continue;
-        addedEdgeKeys.add(ek);
-        const conf = e.confidence || 0.55;
-        elements.push({
-          data: {
-            id: `e:${ek}`,
-            source: e.source,
-            target: e.target,
-            width: Math.max(1.2, conf * 3.8),
-            color: conf >= 0.8 ? "#1d4ed8" : "#64748b",
-            lineStyle: "solid",
-            arrow: "none",
-            edgeInfo: e,
-          },
-        });
-      }
-    }
+    for (const e of data.edges || []) addGraphEdge(e.source, e.target, e);
   }
 
-  if (showWeak) {
-    for (const wl of (data.weak_leads || []).slice(0, 12)) {
+  // Weak leads (dashed lines)
+  if (flt.showWeak) {
+    for (const wl of (data.weak_leads || []).slice(0, 15)) {
+      if (!flt.types.has(wl.type)) continue;
       if (!addedNodes.has(wl.indicator)) {
         addedNodes.add(wl.indicator);
         elements.push({
+          group: "nodes",
           data: {
             id: wl.indicator,
             shortLabel: shortLabel(wl.indicator),
             type: wl.type,
             shape: TYPE_SHAPES[wl.type] || "ellipse",
+            icon: TYPE_ICONS[wl.type] || TYPE_ICONS.domain,
             campaign: "Weak lead",
             confidence: wl.confidence,
             band: wl.band,
             hop: 4,
-            color: "#94a3b8",
-            size: 16,
-            borderW: 1,
-            borderColor: "#475569",
+            degree: degrees[wl.indicator] || 1,
+            color: nodeColor(null, true, false),
+            size: boundSizeByDegree(degrees[wl.indicator], false, false, false),
+            borderW: 1.5,
+            borderColor: "#E69F00",
+            borderStyle: "dashed",
+            alwaysLabel: false,
+            labelOpacity: 0,
             raw: wl,
           },
         });
@@ -327,22 +670,18 @@ function renderPivotGraph(data) {
       const prev = wl.hop_path && wl.hop_path.length >= 2 ? wl.hop_path[wl.hop_path.length - 2] : seed;
       if (addedNodes.has(prev)) {
         elements.push({
+          group: "edges",
           data: {
             id: `w:${prev}->${wl.indicator}`,
             source: prev,
             target: wl.indicator,
-            width: 1.6,
-            color: "#d97706",
+            width: 1.8,
+            color: "#E69F00",
             lineStyle: "dashed",
             arrow: "triangle",
             edgeInfo: {
-              source: prev,
-              target: wl.indicator,
-              confidence: wl.confidence,
-              band: wl.band,
-              reason: wl.reason,
-              evidence_ids: wl.evidence_ids,
-              breakdown: wl.arithmetic_breakdown,
+              source: prev, target: wl.indicator, confidence: wl.confidence, band: wl.band,
+              reason: wl.reason, evidence_ids: wl.evidence_ids, breakdown: wl.arithmetic_breakdown,
             },
           },
         });
@@ -350,424 +689,435 @@ function renderPivotGraph(data) {
     }
   }
 
-  cy.elements().remove();
-  cy.add(elements);
+  // Hub infrastructure nodes shown as "not expanded", with reason
+  if (flt.showHubs) {
+    for (const hub of (data.hub_infra_not_expanded || []).slice(0, 5)) {
+      const hid = `hub::${hub.type}::${hub.id}`;
+      const anchor = addedNodes.has(hub.attached_to) ? hub.attached_to : seed;
+      if (!addedNodes.has(hid)) {
+        addedNodes.add(hid);
+        elements.push({
+          group: "nodes",
+          data: {
+            id: hid,
+            shortLabel: `${shortLabel(hub.id)} (not expanded)`,
+            type: "hub",
+            shape: TYPE_SHAPES.hub,
+            icon: TYPE_ICONS.hub,
+            campaign: "Hub (not expanded)",
+            confidence: hub.score,
+            band: hub.band,
+            hop: 2,
+            degree: hub.degree,
+            color: nodeColor(null, false, true),
+            size: boundSizeByDegree(hub.degree, false, false, true),
+            borderW: 2,
+            borderColor: "#E69F00",
+            borderStyle: "dotted",
+            alwaysLabel: true,
+            labelOpacity: 1,
+            raw: {
+              indicator: `${hub.id} [${hub.type}, deg=${hub.degree}]`,
+              type: "hub",
+              confidence: hub.score,
+              band: "Not expanded",
+              reason: hub.reason,
+              evidence_ids: hub.evidence_ids,
+              hop_path: [seed, anchor, hid],
+            },
+          },
+        });
+      }
+      elements.push({
+        group: "edges",
+        data: {
+          id: `eh:${anchor}->${hid}`,
+          source: anchor,
+          target: hid,
+          width: 1.4,
+          color: "#64748b",
+          lineStyle: "dotted",
+          arrow: "none",
+          edgeInfo: {
+            source: anchor, target: hub.id, confidence: hub.score, band: "Not expanded",
+            reason: hub.reason, evidence_ids: hub.evidence_ids, breakdown: {},
+          },
+        },
+      });
+    }
+  }
+
+  cy.batch(() => {
+    cy.elements().remove();
+    cy.add(elements);
+  });
   applyGraphLayout(seed);
 
-  document.getElementById("graph-title").textContent = `${seed} (${data.seed_campaign || "Unattributed"})`;
-  document.getElementById("graph-subtitle").textContent =
-    `Showing ${displayLinks.length} of ${data.links.length} Strong/Probable links • ${data.weak_leads.length} Weak leads • ${addedEdgeKeys.size} edges (${edgeMode})`;
+  if (elements.length <= 1) {
+    showGraphOverlay(
+      "Isolated indicator (0 links >= 0.55)",
+      `${seed} has no strong or probable links matching the current filters. Toggle Weak leads or inspect Why Not Linked.`
+    );
+  }
+}
+
+async function load600NodeWorld() {
+  const cy = appState.cy;
+  appState.worldMode = true;
+  hideGraphOverlay();
+  const resp = await fetch("/api/world-graph?limit=600");
+  const w = await resp.json();
+  const elements = [];
+  for (const n of w.nodes) {
+    const camp = n.campaign && n.campaign.startsWith("CAMP-") ? n.campaign : "Unattributed";
+    elements.push({
+      group: "nodes",
+      data: {
+        id: n.id,
+        shortLabel: shortLabel(n.id),
+        type: n.type,
+        shape: TYPE_SHAPES[n.type] || "ellipse",
+        icon: TYPE_ICONS[n.type] || TYPE_ICONS.domain,
+        campaign: camp,
+        confidence: 1,
+        band: "World",
+        hop: camp === "Unattributed" ? 4 : 1,
+        degree: n.degree,
+        color: nodeColor(camp, camp === "Unattributed", false),
+        size: boundSizeByDegree(n.degree, false, false, false),
+        borderW: 1,
+        borderColor: "#0b1120",
+        borderStyle: "solid",
+        alwaysLabel: false,
+        labelOpacity: 0,
+        raw: { indicator: n.id, type: n.type, confidence: 1, band: camp, reason: `World node (degree=${n.degree})`, evidence_ids: [] },
+      },
+    });
+  }
+  for (const e of w.edges) {
+    elements.push({
+      group: "edges",
+      data: {
+        id: `wg:${e.source}|${e.target}`,
+        source: e.source,
+        target: e.target,
+        width: 1.2 + e.confidence * 2.2,
+        color: e.confidence >= 0.8 ? "#38bdf8" : "#475569",
+        lineStyle: "solid",
+        arrow: "none",
+        edgeInfo: { ...e, reason: `World edge (w=${e.confidence})`, breakdown: {} },
+      },
+    });
+  }
+  cy.batch(() => {
+    cy.elements().remove();
+    cy.add(elements);
+  });
+  applyGraphLayout(null);
+  document.getElementById("replay-caption").textContent =
+    `Loaded ${w.total_nodes} world nodes and ${w.total_edges} edges (>= 0.55). Zoom in or hover to view labels.`;
+}
+
+function updateSummaryStrip(data) {
+  const s = data.summary || {};
+  document.getElementById("sum-seed").textContent = data.found ? data.seed : (data.query || "—");
+  document.getElementById("sum-connected").textContent = data.found ? `${s.connected_count} (+${s.weak_count} weak)` : "0";
+  document.getElementById("sum-campaign").textContent = data.found ? `${s.campaign_id} — ${s.campaign_name}` : "Not found";
+  document.getElementById("sum-band").textContent = data.found ? s.confidence_band : "—";
+  const c = s.counts || {};
+  document.getElementById("sum-routes").textContent = data.found
+    ? `${c.domain || 0} dom · ${c.upi || 0} UPI · ${(c.phone || 0) + (c.channel || 0)} contact`
+    : "—";
+  const d = s.active_dates || {};
+  document.getElementById("sum-dates").textContent = (d.first_seen && d.last_seen) ? `${d.first_seen} → ${d.last_seen}` : "—";
 }
 
 function renderNodeEvidence(d) {
+  const body = document.getElementById("evidence-body");
+  clearNode(body);
+  document.getElementById("drawer-sub").textContent = d.type || "Node";
+
   const raw = d.raw || {};
-  const ev = (raw.evidence_ids || []).map((id) => `<code>${esc(id)}</code>`).join(", ") || "Anchor / seed";
-  const hopTxt = raw.hop_path ? raw.hop_path.join(" -> ") : raw.indicator;
-  document.getElementById("evidence-panel").innerHTML = `
-    <div class="card">
-      <h4>${esc(raw.indicator || d.id)}</h4>
-      <p>Type: <b>${esc(d.type)}</b> | Campaign: <b>${esc(d.campaign || "Unattributed")}</b></p>
-      <p>Heuristic Score: <b>${Number(d.confidence || 0).toFixed(4)}</b> ${bandBadge(d.band)}</p>
-      <p class="muted">Heuristic score only, not a probability.</p>
-      <p><b>Path:</b> <span class="mono">${esc(hopTxt)}</span></p>
-      <p><b>Reason:</b> ${esc(raw.reason || "")}</p>
-      <p><b>Evidence IDs:</b> ${ev}</p>
-      <button class="btn btn-primary" onclick="runPivotQuery('${esc(d.id)}')">Pivot from this indicator</button>
-    </div>
-  `;
+  const conf = Number(d.confidence || 0);
+  const card = el("div", { className: "card" }, [
+    el("h4", { className: "mono", textContent: raw.indicator || d.id }),
+    el("p", { className: "muted", textContent: `Type: ${d.type} · Cluster: ${d.campaign || "Unattributed"} · Degree: ${d.degree ?? 1}` }),
+    el("div", { style: "display:flex;align-items:center;gap:8px;margin-top:4px;" }, [
+      bandBadgeEl(d.band),
+      el("strong", { textContent: conf.toFixed(4) }),
+      el("span", { className: "muted", textContent: "heuristic score (not probability)" }),
+    ]),
+    el("div", { className: "conf-bar-track" }, [
+      el("div", { className: "conf-bar-fill", style: `width:${Math.min(100, Math.round(conf * 100))}%` }),
+    ]),
+    el("p", { textContent: raw.reason || "Investigation anchor." }),
+  ]);
+
+  if (raw.hop_path && raw.hop_path.length > 1) {
+    const ol = el("ol", { className: "path-list" });
+    raw.hop_path.forEach((stepNode) => ol.appendChild(el("li", { className: "mono", textContent: stepNode })));
+    card.appendChild(el("strong", { textContent: "Path from seed:" }));
+    card.appendChild(ol);
+  }
+
+  if (d.type === "domain_group" && raw.grouped_items) {
+    card.appendChild(el("button", {
+      className: "btn btn-primary btn-full",
+      textContent: `Expand ${raw.grouped_items.length} grouped domains`,
+      onclick: () => {
+        appState.expandedGroups.add(raw.groupKey);
+        if (appState.lastPivot) renderPivotGraph(appState.lastPivot);
+      },
+    }));
+  } else if (d.type !== "hub") {
+    card.appendChild(el("button", {
+      className: "btn btn-primary btn-full",
+      textContent: "Pivot from this indicator",
+      onclick: () => runPivotQuery(d.id),
+    }));
+  }
+
+  const evIds = raw.evidence_ids || [];
+  const details = el("details", { style: "margin-top:8px;" }, [
+    el("summary", { className: "muted", textContent: `Arithmetic & Evidence (${evIds.length} IDs)` }),
+    el("p", { className: "mono", style: "margin-top:6px;", textContent: evIds.join(", ") || "None (anchor)" }),
+  ]);
+  if (raw.arithmetic_breakdown) {
+    details.appendChild(el("pre", {
+      className: "mono",
+      style: "white-space:pre-wrap;margin-top:6px;",
+      textContent: JSON.stringify(raw.arithmetic_breakdown, null, 2),
+    }));
+  }
+  card.appendChild(details);
+  body.appendChild(card);
 }
 
 function renderEdgeEvidence(d) {
+  const body = document.getElementById("evidence-body");
+  clearNode(body);
   const e = d.edgeInfo || {};
-  const ev = (e.evidence_ids || []).map((id) => `<code>${esc(id)}</code>`).join(", ") || "None";
-  const fams = e.breakdown && e.breakdown.family_scores
-    ? Object.entries(e.breakdown.family_scores).map(([k, v]) => `${k}=${v}`).join(", ")
-    : "—";
-  document.getElementById("evidence-panel").innerHTML = `
-    <div class="card">
-      <h4>Edge Evidence</h4>
-      <p class="mono"><b>${esc(e.source)}</b> &lt;-&gt; <b>${esc(e.target)}</b></p>
-      <p>Confidence: <b>${Number(e.confidence || 0).toFixed(4)}</b> ${bandBadge(e.band)}</p>
-      <p><b>Family Scores:</b> ${esc(fams)}</p>
-      <p><b>Reason:</b> ${esc(e.reason || "")}</p>
-      <p><b>Evidence IDs:</b> ${ev}</p>
-    </div>
-  `;
+  document.getElementById("drawer-sub").textContent = "Edge evidence";
+  const conf = Number(e.confidence || 0);
+  const evIds = e.evidence_ids || [];
+  const card = el("div", { className: "card" }, [
+    el("h4", { textContent: "Connection Evidence" }),
+    el("p", { className: "mono", textContent: `${e.source} <-> ${e.target}` }),
+    el("div", { style: "display:flex;align-items:center;gap:8px;margin-top:4px;" }, [
+      bandBadgeEl(e.band),
+      el("strong", { textContent: conf.toFixed(4) }),
+    ]),
+    el("div", { className: "conf-bar-track" }, [
+      el("div", { className: "conf-bar-fill", style: `width:${Math.min(100, Math.round(conf * 100))}%` }),
+    ]),
+    el("p", { textContent: e.reason || "" }),
+    el("details", { open: true, style: "margin-top:8px;" }, [
+      el("summary", { className: "muted", textContent: `Score Arithmetic & Evidence (${evIds.length} IDs)` }),
+      el("p", { className: "mono", style: "margin-top:6px;", textContent: `Evidence: ${evIds.join(", ") || "None"}` }),
+      el("pre", { className: "mono", style: "white-space:pre-wrap;", textContent: JSON.stringify(e.breakdown || {}, null, 2) }),
+    ]),
+  ]);
+  body.appendChild(card);
 }
 
-function renderNarrationAndSnippets(data) {
-  const steps = (data.narration && data.narration.steps) || [];
-  let html = `<div class="card"><h4>Investigator Agent Narration</h4>
-    <p class="muted">${esc(data.narration?.mode || "")}</p>`;
-  for (const s of steps) {
-    html += `<p><b>${s.step}. ${esc(s.action)}:</b> ${esc(s.detail)}</p>`;
+function renderDefaultDrawer(data) {
+  const body = document.getElementById("evidence-body");
+  clearNode(body);
+  if (!data || !data.found) {
+    document.getElementById("drawer-sub").textContent = "Not found";
+    body.appendChild(el("div", { className: "error-box", textContent: `No synthetic indicator matched "${data?.query || ""}".` }));
+    return;
   }
-  html += `</div>`;
+  document.getElementById("drawer-sub").textContent = `${data.links.length} links`;
+  const steps = data.narration?.steps || [];
+  const narCard = el("div", { className: "card" }, [
+    el("h4", { textContent: "Rule-Based Investigator Summary" }),
+    el("p", { className: "muted", textContent: data.narration?.mode || "" }),
+  ]);
+  for (const st of steps) {
+    narCard.appendChild(el("p", { style: "margin:4px 0;font-size:0.78rem;", textContent: `${st.step}. ${st.action}: ${st.detail}` }));
+  }
+  body.appendChild(narCard);
 
   if (data.snippets && data.snippets.length) {
-    html += `<div class="card"><h4>Inert Page Snippets (Data Only)</h4>
-      <p class="muted">Guardrail 6 &amp; 7: displayed as inert text, never executed or scored.</p>`;
+    const snipCard = el("div", { className: "card" }, [
+      el("h4", { textContent: "Inert Page Snippets (Untrusted Data)" }),
+      el("p", { className: "muted", textContent: "Rendered strictly via textContent; never obeyed or scored." }),
+    ]);
     for (const sn of data.snippets) {
-      html += `<p class="mono"><b>${esc(sn.indicator)}</b> (${esc(sn.id)}): ${esc(sn.text)}</p>`;
+      snipCard.appendChild(el("p", { className: "mono", textContent: `${sn.indicator} (${sn.id}): ${sn.text}` }));
     }
-    html += `</div>`;
+    body.appendChild(snipCard);
   }
-  document.getElementById("evidence-panel").innerHTML = html;
 }
 
 async function runPivotQuery(raw) {
   document.getElementById("seed-input").value = raw;
-  switchTab("pivot");
-  const resp = await fetch(`/api/pivot?q=${encodeURIComponent(raw)}`);
-  const data = await resp.json();
-  lastPivot = data;
-  renderPivotGraph(data);
+  document.getElementById("detected-type-pill").textContent = detectIndicatorType(raw);
+  appState.expandedGroups.clear();
+  switchTab("investigate");
 
-  const el = document.getElementById("pivot-content");
-  if (!data.found) {
-    currentTarget = null;
-    updateDownloadButtons();
-    el.innerHTML = `<div class="error-box"><b>Not found:</b> '${esc(raw)}' is not in the synthetic world.<br/>
-      Try a <code>.example</code> domain, <code>@fakepay</code>/<code>@testupi</code> UPI ID, or <code>+91-00000-NNNNN</code> phone.</div>`;
-    renderNarrationAndSnippets(data);
-    return;
-  }
+  const body = document.getElementById("evidence-body");
+  clearNode(body);
+  body.appendChild(el("div", { className: "empty-box", textContent: `Investigating ${raw}...` }));
 
-  currentTarget = data.seed_campaign && data.seed_campaign.startsWith("CAMP-") ? data.seed_campaign : data.seed;
-  updateDownloadButtons();
+  try {
+    const resp = await fetch(`/api/pivot?q=${encodeURIComponent(raw)}`);
+    const data = await resp.json();
+    appState.lastPivot = data;
+    updateSummaryStrip(data);
+    renderPivotGraph(data);
+    renderDefaultDrawer(data);
 
-  const grouped = {};
-  for (const lk of data.links) {
-    (grouped[lk.type] = grouped[lk.type] || []).push(lk);
-  }
-
-  let html = `<div class="card">
-    <h4>Seed: <span class="mono">${esc(data.seed)}</span></h4>
-    <p>Type: <b>${esc(data.seed_type)}</b> | Cluster: <b>${esc(data.seed_campaign)}</b> | Time: <b>${data.elapsed_ms} ms</b></p>
-    <p class="muted">${esc(data.score_disclaimer)}</p>
-    <p><b>${data.links.length}</b> Strong/Probable links &nbsp;|&nbsp; <b>${data.weak_leads.length}</b> Weak leads (not expanded)</p>
-  </div>`;
-
-  if (!data.links.length) {
-    html += `<div class="empty-state">No links &gt;= 0.55 found from this seed (isolated or decoy domain).</div>`;
-  } else {
-    for (const [typeName, items] of Object.entries(grouped)) {
-      html += `<details open class="card"><summary class="group-summary">${esc(typeName.toUpperCase())} (${items.length})</summary>`;
-      for (const item of items) {
-        html += `<div class="link-row" onclick="runPivotQuery('${esc(item.indicator)}')">
-          <div><span class="mono">${esc(item.indicator)}</span> ${bandBadge(item.band)} <b>${item.confidence.toFixed(2)}</b></div>
-          <div class="muted">${esc(item.reason)}</div>
-          <div class="muted">Evidence: ${esc(item.evidence_ids.slice(0, 4).join(", "))}</div>
-        </div>`;
-      }
-      html += `</details>`;
-    }
-  }
-
-  if (data.weak_leads.length) {
-    html += `<details class="card"><summary class="group-summary">Weak Leads 0.35–0.54 (Not Expanded: ${data.weak_leads.length})</summary>`;
-    for (const wl of data.weak_leads) {
-      html += `<div class="link-row">
-        <div><span class="mono">${esc(wl.indicator)}</span> ${bandBadge(wl.band)} <b>${wl.confidence.toFixed(2)}</b></div>
-        <div class="muted">${esc(wl.reason)}</div>
-      </div>`;
-    }
-    html += `</details>`;
-  }
-
-  el.innerHTML = html;
-  renderNarrationAndSnippets(data);
-}
-
-function updateDownloadButtons() {
-  const has = Boolean(currentTarget);
-  document.getElementById("btn-download-pdf").disabled = !has;
-  document.getElementById("btn-download-json").disabled = !has;
-}
-
-async function loadCampaigns() {
-  const resp = await fetch("/api/campaigns");
-  const data = await resp.json();
-  campaignsCache = data.campaigns || [];
-  const el = document.getElementById("campaigns-content");
-  const sel = document.getElementById("disrupt-select");
-  sel.innerHTML = "";
-
-  let html = `<p class="muted">Unmasked ${campaignsCache.length} clusters; ${data.unattributed_count} tiny/benign indicators labelled Unattributed.</p>`;
-  for (const c of campaignsCache) {
-    sel.innerHTML += `<option value="${esc(c.campaign_id)}">${esc(c.campaign_id)} — ${esc(c.name)}</option>`;
-    const seedPick = (c.members.domain && c.members.domain[0]) || c.all_members[0];
-    html += `<div class="card">
-      <h4>${esc(c.campaign_id)}: ${esc(c.name)}</h4>
-      <p><b>Lure:</b> ${esc(c.lure_type)} | <b>Cohesion:</b> ${c.cohesion_score}</p>
-      <p>Domains: ${c.indicator_counts.domain} | UPIs: ${c.indicator_counts.upi} | Phones: ${c.indicator_counts.phone} | Channels: ${c.indicator_counts.channel}</p>
-      <p class="muted">Window: ${esc(c.first_seen)} to ${esc(c.last_seen)} (${c.rotation_waves.length} wave(s))</p>
-      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-        <button class="btn btn-primary" onclick="runPivotQuery('${esc(seedPick)}')">Explore Graph</button>
-        <button class="btn btn-secondary" onclick="window.open('/api/casefile/${esc(c.campaign_id)}.pdf')">PDF</button>
-        <button class="btn btn-secondary" onclick="window.open('/api/casefile/${esc(c.campaign_id)}.json')">JSON</button>
-      </div>
-    </div>`;
-  }
-  el.innerHTML = html;
-  if (campaignsCache.length) {
-    loadDisruption(campaignsCache[0].campaign_id);
+    appState.currentTarget = data.found
+      ? (data.seed_campaign && data.seed_campaign.startsWith("CAMP-") ? data.seed_campaign : data.seed)
+      : null;
+    document.getElementById("btn-download-pdf").disabled = !appState.currentTarget;
+    document.getElementById("btn-download-json").disabled = !appState.currentTarget;
+  } catch (err) {
+    clearNode(body);
+    body.appendChild(el("div", { className: "error-box", textContent: `Request error: ${err.message}` }));
   }
 }
 
-async function runWhyNot() {
-  const a = document.getElementById("wn-a").value.trim();
-  const b = document.getElementById("wn-b").value.trim();
-  if (!a || !b) return;
-  const resp = await fetch(`/api/why-not?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
-  const d = await resp.json();
-  const el = document.getElementById("whynot-content");
-  if (!d.found) {
-    el.innerHTML = `<div class="error-box">${esc(d.error)}</div>`;
-    return;
-  }
-  let rows = "";
-  for (const c of d.shared_clues || []) {
-    rows += `<tr>
-      <td>${esc(c.clue_type)}</td>
-      <td class="mono">${esc(c.clue_value)}</td>
-      <td>${c.base_weight}</td>
-      <td>${c.degree}</td>
-      <td>${c.final_weight.toFixed(3)}</td>
-      <td>${esc(c.discount_reason)}</td>
-    </tr>`;
-  }
-  el.innerHTML = `<div class="card">
-    <h4>Pair Score: ${d.direct_score.toFixed(4)} ${bandBadge(d.direct_band)}</h4>
-    <p>${esc(d.summary)}</p>
-    ${d.cap_applied ? `<p><b>Cap applied:</b> ${esc(d.cap_applied)}</p>` : ""}
-    ${rows ? `<table class="mini"><thead><tr><th>Type</th><th>Shared</th><th>Base</th><th>Deg</th><th>Final</th><th>Discount</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
-  </div>`;
-}
-
-async function loadDisruption(campId) {
-  if (!campId) return;
-  const resp = await fetch(`/api/disrupt/${encodeURIComponent(campId)}`);
-  const d = await resp.json();
-  let html = `<div class="card">
-    <h4>${esc(d.headline)}</h4>
-    <p class="muted">${esc(d.simulation_disclaimer)}</p>
-  </div>`;
-  for (const a of d.actions || []) {
-    html += `<div class="card">
-      <h4>#${a.rank} [${esc(a.type)}] <span class="mono">${esc(a.target)}</span></h4>
-      <p><b>Agency:</b> ${esc(a.agency)} | <b>Urgency:</b> ${esc(a.urgency)}</p>
-      <p>${esc(a.rationale)} (Cumulative: <b>${a.cumulative_affected_count}/${d.total_count}</b> = ${a.cumulative_pct}%)</p>
-      <p class="muted">Evidence: ${esc(a.evidence_ids.slice(0, 6).join(", "))}</p>
-    </div>`;
-  }
-  if (d.excluded_shared_infra && d.excluded_shared_infra.length) {
-    html += `<div class="card"><h4>Excluded Shared Infrastructure (Safety Guard)</h4>`;
-    for (const ex of d.excluded_shared_infra) {
-      html += `<p class="muted"><span class="mono">${esc(ex.target)}</span> (${esc(ex.type)}): ${esc(ex.reason)}</p>`;
-    }
-    html += `</div>`;
-  }
-  document.getElementById("disrupt-content").innerHTML = html;
-}
-
-async function loadScores(heldOut = false) {
-  const el = document.getElementById("scores-content");
-  el.innerHTML = `<div class="empty-state">Computing B-cubed metrics${heldOut ? " + 5 held-out seeds" : ""}...</div>`;
-  const resp = await fetch(`/api/scores?held_out=${heldOut}`);
-  const s = await resp.json();
-  const m = s.main;
-  let html = `<div class="card">
-    <h4>Main System (B-Cubed)</h4>
-    <p><b>Overall:</b> P=${m.overall_precision} R=${m.overall_recall} <b>F1=${m.overall_f1}</b></p>
-    <p><b>Campaign-Only:</b> P=${m.campaign_precision} R=${m.campaign_recall} <b>F1=${m.campaign_f1}</b></p>
-    <p class="muted">Clusters: ${m.clusters_found} | Mis-grouped items: ${m.error_count}</p>
-  </div>`;
-
-  html += `<div class="card"><h4>Baselines</h4><table class="mini">
-    <thead><tr><th>System</th><th>Overall F1</th><th>Camp P</th><th>Camp R</th><th>Camp F1</th></tr></thead><tbody>`;
-  for (const [k, v] of Object.entries(s.baselines)) {
-    html += `<tr><td>${esc(k)}</td><td>${v.overall_f1}</td><td>${v.campaign_precision}</td><td>${v.campaign_recall}</td><td>${v.campaign_f1}</td></tr>`;
-  }
-  html += `</tbody></table></div>`;
-
-  html += `<div class="card"><h4>Family Ablation</h4><table class="mini">
-    <thead><tr><th>Ablation</th><th>Overall F1</th><th>Camp P</th><th>Camp R</th><th>Camp F1</th></tr></thead><tbody>`;
-  for (const [k, v] of Object.entries(s.ablation)) {
-    html += `<tr><td>${esc(k)}</td><td>${v.overall_f1}</td><td>${v.campaign_precision}</td><td>${v.campaign_recall}</td><td>${v.campaign_f1}</td></tr>`;
-  }
-  html += `</tbody></table></div>`;
-
-  if (s.held_out && s.held_out.mean_campaign_f1 !== undefined) {
-    const h = s.held_out;
-    html += `<div class="card"><h4>Held-Out 5 Seeds (Frozen Weights)</h4>
-      <p>Mean Overall F1: <b>${h.mean_overall_f1}</b> (Worst: ${h.worst_overall_f1})</p>
-      <p>Mean Campaign F1: <b>${h.mean_campaign_f1}</b> (Worst: ${h.worst_campaign_f1})</p>
-    </div>`;
-  }
-  el.innerHTML = html;
-}
-
-async function runKundli() {
-  const q = document.getElementById("kundli-input").value.trim();
-  if (!q) return;
-  const resp = await fetch("/api/kundli", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ q }),
+function switchTab(tabName) {
+  document.querySelectorAll(".tab").forEach((t) => {
+    const active = t.dataset.tab === tabName;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-selected", active ? "true" : "false");
   });
-  const d = await resp.json();
-  const el = document.getElementById("kundli-content");
 
-  const verdictColor = d.verdict === "Consistent with records"
-    ? "badge-strong"
-    : (d.verdict === "Likely impersonation" ? "badge-weak" : "badge-unlinked");
+  const ws = document.getElementById("workspace");
+  const isGraphMode = tabName === "investigate" || tabName === "disrupt";
+  ws.classList.toggle("mode-graph", isGraphMode);
+  ws.classList.toggle("mode-panel", !isGraphMode);
 
-  let html = `<div class="card">
-    <h4>Verdict: <span class="badge ${verdictColor}">${esc(d.verdict)}</span> | Trust Score: <b>${d.trust_score}/100</b></h4>
-    <p class="muted">${esc(d.synthetic_notice)}</p>
-  </div>`;
+  document.getElementById("left-rail").classList.toggle("hidden", !isGraphMode);
+  document.getElementById("center-graph-pane").classList.toggle("hidden", !isGraphMode);
+  document.getElementById("right-drawer").classList.toggle("hidden", !isGraphMode);
+  document.getElementById("center-panel-pane").classList.toggle("hidden", isGraphMode);
 
-  if (d.ignored_instructions && d.ignored_instructions.length) {
-    html += `<div class="error-box"><b>Prompt Injection Ignored (Data Only):</b> ${esc(d.ignored_instructions.join("; "))}</div>`;
+  document.getElementById("drawer-investigate").classList.toggle("hidden", tabName !== "investigate");
+  document.getElementById("drawer-disrupt").classList.toggle("hidden", tabName !== "disrupt");
+
+  document.querySelectorAll("#center-panel-pane .subpanel").forEach((p) => {
+    p.classList.toggle("hidden", p.id !== `panel-${tabName}`);
+  });
+
+  if (isGraphMode && appState.cy) {
+    appState.cy.resize();
+    appState.cy.fit(undefined, 28);
   }
-
-  if (d.part_a_pivots && d.part_a_pivots.length) {
-    html += `<div class="card"><h4>Part A Campaign Pivot Links</h4>`;
-    for (const p of d.part_a_pivots) {
-      html += `<p><span class="mono">${esc(p.indicator)}</span> (${esc(p.type)}):
-        ${p.campaign_id ? `<b>${esc(p.campaign_id)}</b> (${p.linked_count} linked)` : (p.in_part_a_graph ? "In graph (Unattributed)" : "Not in Part A world")}
-        ${p.in_part_a_graph ? `<button class="chip small" onclick="runPivotQuery('${esc(p.indicator)}')">Open Campaign in Graph</button>` : ""}
-      </p>`;
-    }
-    html += `</div>`;
-  }
-
-  if (d.disambiguation_required) {
-    html += `<div class="card"><h4>Same-Name Disambiguation (${d.matched_businesses.length} firms)</h4>
-      <p class="muted">Multiple entities match this name; both are listed without guessing.</p>`;
-    for (const mb of d.matched_businesses) {
-      html += `<div class="card"><h4>${esc(mb.name)} (${esc(mb.business_id)})</h4>
-        <p>Registry: <b>${esc(mb.sections.registry.status)}</b> (${esc(mb.sections.registry.record_id)})</p>
-        <p>GST: <b>${esc(mb.sections.gst.status)}</b> (${esc(mb.sections.gst.record_id)})</p>
-        <p>Regulator: <b>${esc(mb.sections.regulator.status)}</b> (${esc(mb.sections.regulator.record_id)})</p>
-        <p>Official Domain: <span class="mono">${esc(mb.sections.footprint.official_domain.value)}</span></p>
-      </div>`;
-    }
-    html += `</div>`;
-  } else if (d.sections) {
-    const s = d.sections;
-    html += `<div class="card"><h4>4-Section Verification Record</h4>
-      <p><b>Registry:</b> ${esc(s.registry.status)} — ${esc(s.registry.record_id)} (${esc(s.registry.entity_status)})</p>
-      <p><b>GST:</b> ${esc(s.gst.status)} — ${esc(s.gst.record_id)} (${esc(s.gst.gst_status)})</p>
-      <p><b>Regulator:</b> ${esc(s.regulator.status)} — ${esc(s.regulator.record_id)} (${esc(s.regulator.registration_status)})</p>
-      <p><b>Footprint Domain:</b> ${esc(s.footprint.official_domain.status)} (<span class="mono">${esc(s.footprint.official_domain.value)}</span>)</p>
-      <p><b>Footprint Phone:</b> ${esc(s.footprint.official_phone.status)} (<span class="mono">${esc(s.footprint.official_phone.value)}</span>)</p>
-      <p><b>Footprint UPI:</b> ${esc(s.footprint.official_upi.status)} (<span class="mono">${esc(s.footprint.official_upi.value)}</span>)</p>
-      <p class="muted">Not checked: ${esc((s.not_checked || []).join("; "))}</p>
-    </div>`;
-  }
-
-  if (d.claim_checks && d.claim_checks.length) {
-    html += `<div class="card"><h4>Claim-by-Claim Checks</h4><table class="mini"><thead><tr><th>Claim</th><th>Status</th><th>Detail</th></tr></thead><tbody>`;
-    for (const c of d.claim_checks) {
-      html += `<tr><td>${esc(c.claim)}</td><td><b>${esc(c.status)}</b></td><td>${esc(c.detail)}</td></tr>`;
-    }
-    html += `</tbody></table></div>`;
-  }
-
-  html += `<div class="card"><h4>Trust Score Arithmetic (0–100)</h4><table class="mini"><thead><tr><th>Delta</th><th>Reason</th><th>Evidence</th></tr></thead><tbody>`;
-  for (const b of d.score_breakdown || []) {
-    const sign = b.delta >= 0 ? `+${b.delta}` : `${b.delta}`;
-    html += `<tr><td><b>${sign}</b></td><td>${esc(b.reason)}</td><td class="mono">${esc(b.evidence)}</td></tr>`;
-  }
-  html += `</tbody></table></div>`;
-
-  el.innerHTML = html;
 }
 
-function switchTab(name) {
-  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
-  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
+function buildCampaignFilters(campaigns) {
+  const box = document.getElementById("campaign-filters");
+  clearNode(box);
+  for (const c of campaigns) {
+    const cb = el("input", { type: "checkbox", className: "flt-camp", value: c.campaign_id, checked: "checked" });
+    cb.addEventListener("change", () => { if (appState.lastPivot) renderPivotGraph(appState.lastPivot); });
+    box.appendChild(el("label", { className: "chk" }, [cb, `${c.campaign_id} (${c.indicator_counts.total})`]));
+  }
+  const cbUn = el("input", { type: "checkbox", className: "flt-camp", value: "Unattributed", checked: "checked" });
+  cbUn.addEventListener("change", () => { if (appState.lastPivot) renderPivotGraph(appState.lastPivot); });
+  box.appendChild(el("label", { className: "chk" }, [cbUn, "Unattributed"]));
 }
 
-async function refreshHealth() {
-  const resp = await fetch("/api/health");
-  const h = await resp.json();
-  document.getElementById("status-pill").textContent =
-    `${h.observations} obs | ${h.indicators} nodes | ${h.campaigns} clusters`;
+async function refreshHealthAndCampaigns() {
+  const [hResp, cResp] = await Promise.all([fetch("/api/health"), fetch("/api/campaigns")]);
+  const h = await hResp.json();
+  const cData = await cResp.json();
+  appState.campaigns = cData.campaigns || [];
+  document.getElementById("status-pill").textContent = `${h.observations} obs · ${h.indicators} nodes · ${h.campaigns} clusters`;
+  buildCampaignFilters(appState.campaigns);
+}
+
+// Placeholder Stage 2 & 3 hooks wired in next stages
+function stepReplay() {
+  document.getElementById("replay-caption").textContent = "Replay ready in Stage 2.";
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
   initGraph();
-  await refreshHealth();
-  await loadCampaigns();
-  loadScores(false);
-
-  // Auto-load initial Courier multi-hop chain for an immediately clean visual
+  await refreshHealthAndCampaigns();
   await runPivotQuery("+91-00000-33001");
 
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  const seedInp = document.getElementById("seed-input");
+  seedInp.addEventListener("input", () => {
+    document.getElementById("detected-type-pill").textContent = detectIndicatorType(seedInp.value);
+  });
+
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const q = document.getElementById("seed-input").value.trim();
+    const q = seedInp.value.trim();
     if (q) runPivotQuery(q);
   });
 
-  document.querySelectorAll(".sample-strip .chip").forEach((btn) => {
+  document.querySelectorAll(".seed-presets .chip").forEach((btn) => {
     btn.addEventListener("click", () => runPivotQuery(btn.dataset.seed));
   });
 
-  document.getElementById("toggle-weak").addEventListener("change", () => {
-    if (lastPivot) renderPivotGraph(lastPivot);
+  document.querySelectorAll(".flt-type, .flt-band, #toggle-weak, #toggle-group-domains, #toggle-hubs, #toggle-backbone").forEach((inp) => {
+    inp.addEventListener("change", () => {
+      if (appState.lastPivot && !appState.worldMode) renderPivotGraph(appState.lastPivot);
+    });
   });
 
   document.getElementById("layout-select").addEventListener("change", () => {
-    if (lastPivot && lastPivot.found) applyGraphLayout(lastPivot.seed);
+    applyGraphLayout(appState.lastPivot?.seed);
   });
 
-  document.getElementById("edge-mode-select").addEventListener("change", () => {
-    if (lastPivot) renderPivotGraph(lastPivot);
-  });
-
-  document.getElementById("btn-fit").addEventListener("click", () => {
-    if (cy) {
-      cy.elements().removeClass("dimmed");
-      cy.fit(undefined, 32);
+  document.getElementById("graph-search").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const cy = appState.cy;
+    if (!cy) return;
+    cy.elements().removeClass("dimmed path-hi label-on");
+    if (!q) return;
+    const matches = cy.nodes().filter((n) => n.id().toLowerCase().includes(q));
+    if (matches.length > 0) {
+      cy.elements().addClass("dimmed");
+      matches.removeClass("dimmed").addClass("path-hi label-on");
+      cy.animate({ center: { eles: matches[0] } }, { duration: 200 });
     }
   });
 
-  document.getElementById("btn-whynot").addEventListener("click", runWhyNot);
-  document.querySelectorAll(".wn-presets .chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.getElementById("wn-a").value = btn.dataset.a;
-      document.getElementById("wn-b").value = btn.dataset.b;
-      runWhyNot();
-    });
+  document.getElementById("btn-zoom-in").addEventListener("click", () => {
+    if (appState.cy) appState.cy.zoom(appState.cy.zoom() * 1.25);
+  });
+  document.getElementById("btn-zoom-out").addEventListener("click", () => {
+    if (appState.cy) appState.cy.zoom(appState.cy.zoom() * 0.8);
+  });
+  document.getElementById("btn-fit").addEventListener("click", () => {
+    if (appState.cy) {
+      appState.cy.elements().removeClass("dimmed path-hi label-on replay-hi");
+      appState.cy.fit(undefined, 28);
+    }
+  });
+  document.getElementById("btn-reset-graph").addEventListener("click", () => {
+    appState.expandedGroups.clear();
+    if (appState.lastPivot) renderPivotGraph(appState.lastPivot);
+  });
+  document.getElementById("btn-export-png").addEventListener("click", () => {
+    if (!appState.cy) return;
+    const url = appState.cy.png({ full: true, bg: "#0b1120", scale: 2 });
+    const a = el("a", { href: url, download: `scamgraph-${appState.lastPivot?.seed || "graph"}.png` });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   });
 
-  document.getElementById("disrupt-select").addEventListener("change", (e) => {
-    loadDisruption(e.target.value);
-  });
-
-  document.getElementById("btn-run-heldout").addEventListener("click", () => loadScores(true));
-
-  document.getElementById("btn-kundli").addEventListener("click", runKundli);
-  document.querySelectorAll(".kundli-preset").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.getElementById("kundli-input").value = btn.dataset.q;
-      runKundli();
-    });
-  });
+  document.getElementById("btn-load-world").addEventListener("click", load600NodeWorld);
+  document.getElementById("btn-replay-step").addEventListener("click", stepReplay);
 
   document.getElementById("btn-download-pdf").addEventListener("click", () => {
-    if (currentTarget) window.open(`/api/casefile/${encodeURIComponent(currentTarget)}.pdf`);
+    if (appState.currentTarget) window.open(`/api/casefile/${encodeURIComponent(appState.currentTarget)}.pdf`);
   });
   document.getElementById("btn-download-json").addEventListener("click", () => {
-    if (currentTarget) window.open(`/api/casefile/${encodeURIComponent(currentTarget)}.json`);
+    if (appState.currentTarget) window.open(`/api/casefile/${encodeURIComponent(appState.currentTarget)}.json`);
   });
 
   document.getElementById("upload-input").addEventListener("change", async (e) => {
@@ -777,17 +1127,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     fd.append("file", file);
     const resp = await fetch("/api/upload", { method: "POST", body: fd });
     const res = await resp.json();
+    const body = document.getElementById("evidence-body");
+    clearNode(body);
     if (!resp.ok) {
-      document.getElementById("evidence-panel").innerHTML =
-        `<div class="error-box"><b>Upload Rejected:</b> ${esc(res.detail)}</div>`;
+      body.appendChild(el("div", { className: "error-box", textContent: `Upload rejected: ${res.detail}` }));
     } else {
-      await refreshHealth();
-      await loadCampaigns();
-      document.getElementById("evidence-panel").innerHTML = `<div class="card">
-        <h4>Live Upload Accepted</h4>
-        <p>Added <b>${res.added_observations}</b> observation(s), <b>${res.new_indicators_count}</b> new indicator(s).</p>
-        <p class="muted">New sample: ${esc((res.new_indicators_sample || []).join(", "))}</p>
-      </div>`;
+      await refreshHealthAndCampaigns();
+      body.appendChild(el("div", { className: "card" }, [
+        el("h4", { textContent: "Live Upload Accepted" }),
+        el("p", { textContent: `Added ${res.added_observations} observations, ${res.new_indicators_count} new indicators.` }),
+      ]));
     }
     e.target.value = "";
   });
